@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Ljubljana & Friends",
+  "events": {
+    "333": [40, 25],
+    "fto": [17],
+    "clock": []
+  },
+  "extras": [
+    { "id": "id-lunch", "name": "Lunch", "duration": 60 },
+    { "id": "id-registration", "name": "Registration <desk>", "duration": 30 }
+  ],
+  "days": [
+    {
+      "id": "id-saturday",
+      "name": "Saturday",
+      "date": "",
+      "start": "09:00",
+      "items": ["333-r1", "id-lunch"]
+    },
+    {
+      "id": "id-sunday",
+      "name": "Sunday",
+      "date": "2027-01-03",
+      "start": "10:00",
+      "items": ["fto-r1", "333-r2"]
+    }
+  ]
+}

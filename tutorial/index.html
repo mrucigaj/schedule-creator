@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule Creator tutorial</title>
+  <link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Schedule Creator tutorial</h1>
+    <a class="button" href="../index.html">Back to schedule</a>
+  </header>
+
+  <main class="tutorial">
+    <section>
+      <h2>Set up the competition</h2>
+      <p>
+        Enter the competition name and start date. Use <strong>+ Add day</strong> for each
+        additional day. The dates are consecutive, and each day has its own editable name and start time.
+        The editor schedules activities on one stage.
+      </p>
+    </section>
+
+    <section>
+      <h2>Add rounds and breaks</h2>
+      <p>
+        Select each event and use its <strong>+</strong> and <strong>−</strong> buttons to set its
+        number of rounds. Enter the total time for each round in minutes. The last round is shown
+        as <strong>Final</strong>.
+      </p>
+      <p>
+        Use <strong>+ Lunch</strong>, <strong>+ Tutorial</strong>, or <strong>+ Activity</strong>
+        to add breaks, registration, and other activities. Edit the name and duration in
+        <strong>Other activities</strong>. Duplicate a break with the <strong>+</strong> beside it
+        if you need it again on another day.
+      </p>
+    </section>
+
+    <section>
+      <h2>Build the timetable</h2>
+      <ol>
+        <li>
+          Drag activities from <strong>Unscheduled</strong> into a day. You can also choose a
+          day under <strong>Place new rounds on</strong> and use the <strong>+</strong> on an
+          activity or <strong>Place all unassigned</strong>.
+        </li>
+        <li>
+          Drag a tile to move it to another slot or day. The app keeps each event's scheduled
+          rounds in round order across the slots you choose. Drag a tile back to
+          <strong>Unscheduled</strong> or use the <strong>×</strong> on the tile to take it off the timetable.
+        </li>
+        <li>
+          Edit a start time or duration to shift the activities that follow. Add a custom break
+          to leave a gap. Use <strong>Timeline zoom</strong> to make short tiles easier to see,
+          and hover over any tile for its exact times. Use <strong>Undo</strong> to reverse
+          your last edit.
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Try a one-day example</h2>
+      <p>
+        Set Day 1 to 09:00 and give 3×3×3 Cube two rounds. Set Round 1 to 40 minutes,
+        Lunch to 60 minutes and the Final to 25 minutes. Place them in this order.
+      </p>
+      <table class="example">
+        <thead>
+          <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Activity</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>09:00</td><td>09:40</td><td>3×3×3 Cube Round 1</td></tr>
+          <tr><td>09:40</td><td>10:40</td><td>Lunch</td></tr>
+          <tr><td>10:40</td><td>11:05</td><td>3×3×3 Cube Final</td></tr>
+        </tbody>
+      </table>
+      <p>Change Lunch to 45 minutes and the Final will move to 10:25.</p>
+    </section>
+
+    <section>
+      <h2>Save or share</h2>
+      <p>
+        The app automatically saves edits in this browser when browser storage is available.
+        Use <strong>Save project</strong> to download an editable JSON backup, including unscheduled
+        activities. Use <strong>Open project</strong> to load a backup on this device or another.
+      </p>
+      <p>
+        Use <strong>Export timetable</strong> for a shareable HTML file, or
+        <strong>Print / PDF</strong> to print the timetable or save a PDF from the print dialog.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

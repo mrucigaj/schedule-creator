@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Schedule Studio project v1",
+  "description": "Editable project saved by Schedule Studio.",
+  "type": "object",
+  "required": ["version", "name", "events", "extras", "days"],
+  "properties": {
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/name" },
+    "startDate": {
+      "description": "Competition start date, or an empty string. Older v1 files omit this field.",
+      "$ref": "#/$defs/date"
+    },
+    "events": {
+      "description": "Selected WCA event IDs mapped to round durations in order.",
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "333", "222", "444", "555", "666", "777", "333bf", "333fm", "333oh",
+          "clock", "minx", "pyram", "skewb", "sq1", "444bf", "555bf", "333mbf", "fto"
+        ]
+      },
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 4,
+        "items": { "$ref": "#/$defs/duration" }
+      }
+    },
+    "extras": {
+      "type": "array",
+      "maxItems": 300,
+      "items": { "$ref": "#/$defs/extra" }
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/day" }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "maxLength": 200 },
+    "date": { "type": "string", "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?(?![\\s\\S])" },
+    "customId": { "type": "string", "pattern": "^id-[a-z0-9-]+(?![\\s\\S])" },
+    "duration": { "type": "integer", "minimum": 1, "maximum": 1440 },
+    "extra": {
+      "type": "object",
+      "required": ["id", "name", "duration"],
+      "properties": {
+        "id": { "$ref": "#/$defs/customId" },
+        "name": { "$ref": "#/$defs/name" },
+        "duration": { "$ref": "#/$defs/duration" }
+      }
+    },
+    "day": {
+      "type": "object",
+      "required": ["id", "name", "date", "start", "items"],
+      "properties": {
+        "id": { "$ref": "#/$defs/customId" },
+        "name": { "$ref": "#/$defs/name" },
+        "date": {
+          "description": "Stored for compatibility. Derived from startDate and day order on save.",
+          "$ref": "#/$defs/date"
+        },
+        "start": { "type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9](?![\\s\\S])" },
+        "items": {
+          "description": "Scheduled activity IDs, in order. A round ID has the form 333-r1.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:id-[a-z0-9-]+|[a-z0-9]+-r[1-4])(?![\\s\\S])"
+          }
+        }
+      }
+    }
+  }
+}
