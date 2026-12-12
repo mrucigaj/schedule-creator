@@ -236,33 +236,66 @@ h3 {
   border: 1px dashed #51617b;
   border-radius: 10px;
   background: #151e2a;
-  padding: 15px;
+  padding: 10px 12px;
   margin: 16px 0 24px;
-  min-height: 100px;
+  min-height: 80px;
 }
 
-.shelf-items {
+.shelf-rows {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.shelf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.shelf-row + .shelf-row {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
+.shelf-row-title {
+  font-size: 13px;
+}
+
+.shelf-row-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 4px 6px;
 }
 
 .chip {
   border-left: 4px solid var(--color);
   background: #263247;
-  padding: 9px 10px;
+  padding: 2px 6px;
   border-radius: 6px;
   cursor: grab;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 13px;
+}
+
+.chip button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 4px;
 }
 
 .chip span {
   color: var(--muted);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip b {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .drop-zone {
@@ -330,6 +363,12 @@ select:focus-visible {
 
   header {
     padding: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .shelf-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

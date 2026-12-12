@@ -197,15 +197,46 @@ function renderExtra({ id, name, duration }) {
     </div>`;
 }
 
+function renderUnscheduledRow(heading, items, isEvent = false) {
+  const label = escapeHtml(heading);
+  const chips = items.map(activity => {
+    const name = escapeHtml(activity.name);
+    const chipText = isEvent ? escapeHtml(activity.roundName) : name;
+    return `
+      <div class="chip" draggable="true" data-drag="${activity.id}" style="--color:${activity.color}" title="${name}">
+        <b>${chipText}</b>
+        <span>${activity.duration}m</span>
+        <button class="small" data-place="${activity.id}" aria-label="Place ${name} on selected day">+</button>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="shelf-row" role="group" aria-label="${label}">
+      <strong class="shelf-row-title">${label}</strong>
+      <div class="shelf-row-items">${chips}</div>
+    </div>`;
+}
+
 function renderUnscheduled(pending) {
   byId('unassigned-count').textContent = '(' + pending.length + ')';
   byId('place-all').disabled = pending.length === 0;
-  byId('unassigned').innerHTML = pending.map(activity => `
-    <div class="chip" draggable="true" data-drag="${activity.id}" style="--color:${activity.color}">
-      <b>${escapeHtml(activity.name)}</b>
-      <span>${activity.duration}m</span>
-      <button class="small" data-place="${activity.id}" aria-label="Place ${escapeHtml(activity.name)} on selected day">+</button>
-    </div>`).join('') || '<div class="hint">All activities scheduled. Drop a round here to remove it from the timetable.</div>';
+
+  const roundsByEvent = new Map(EVENTS.map(([id]) => [id, []]));
+  const otherActivities = [];
+  for (const activity of pending) {
+    const items = activity.id.startsWith('id-') ? otherActivities : roundsByEvent.get(activity.event);
+    items.push(activity);
+  }
+
+  const rows = [];
+  for (const [id, name] of EVENTS) {
+    const rounds = roundsByEvent.get(id);
+    if (rounds.length) rows.push(renderUnscheduledRow(name, rounds, true));
+  }
+  if (otherActivities.length) rows.push(renderUnscheduledRow('Other activities', otherActivities));
+
+  byId('unassigned').innerHTML = rows.join('') ||
+    '<div class="hint">All activities scheduled. Drop a round here to remove it from the timetable.</div>';
 }
 
 function roundWarnings() {
