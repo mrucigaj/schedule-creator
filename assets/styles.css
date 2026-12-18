@@ -156,12 +156,47 @@ h3 {
   gap: 9px;
 }
 
-.event-head strong {
-  flex: 1;
+.event-toggle {
+  background: transparent;
+  border: 0;
+  color: #85c4ff;
   font-size: 14px;
+  font-weight: 700;
+  padding: 4px;
 }
 
+.event-toggle::before { content: "\25BE"; margin-right: 8px; }
+.event-toggle[aria-expanded="false"]::before { content: "\25B8"; }
+.event-total { margin-left: auto; font-size: 13px; color: var(--muted); }
+.needs-review { color: #ffcb82; }
+.round-line input[aria-invalid="true"] {
+  outline: 1px solid #f5b560;
+  outline-offset: -1px;
+  background-color: #402f22;
+}
+
+#undo svg { display: block; }
+#project-menu { position: relative; }
+#project-menu > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 100;
+  display: grid;
+  gap: 4px;
+  width: 165px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #192230;
+  box-shadow: 0 8px 24px #0006;
+}
+
+#project-menu button { text-align: left; }
+#clear { color: #ffb4ad; }
+
 .round-count {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -176,24 +211,6 @@ h3 {
 .round-count button {
   width: 28px;
   padding: 4px 0;
-}
-
-.rounds {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 10px 0 0 26px;
-}
-
-.rounds label {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.rounds input {
-  display: block;
-  width: 70px;
-  margin-top: 4px;
 }
 
 .extras {
@@ -279,12 +296,6 @@ h3 {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-}
-
-.chip button {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 2px 4px;
 }
 
 .chip span {
@@ -695,7 +706,107 @@ select:focus-visible {
   color: #deefff;
 }
 
+[hidden] { display: none !important; }
+
+.planning {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 30px;
+}
+
+.basic-fields, #event-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  column-gap: 16px;
+}
+
+.basic-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+#setup .extras { max-width: 600px; }
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.step-actions .primary { margin-left: auto; }
+
+.steps {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 20px 30px 0;
+}
+
+#setup .field input, .round-line input { width: 100%; }
+#plan-time { color: var(--accent); }
+#event-picker {
+  row-gap: 3px;
+  margin-top: 8px;
+}
+
+#event-picker label, .round-line label, .group-time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+
+#event-picker label {
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+#event-picker label:has(:checked) { color: var(--accent); }
+.event-head { flex-wrap: wrap; }
+.round-count small { color: var(--muted); font-size: 13px; }
+.group-time, .round-heading { color: var(--muted); }
+.group-time input[type="number"] { width: 60px; }
+.round-grid { overflow-x: auto; margin-top: 4px; }
+
+.round-line {
+  display: grid;
+  grid-template-columns: 63px 82px 52px minmax(140px, 1fr) 82px 34px;
+  align-items: center;
+  gap: 7px;
+  min-width: 488px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+
+.round-line:nth-child(even) { background: #111925; }
+.round-heading { font-size: 12px; }
+.round-line input[type="checkbox"] { width: auto; justify-self: center; }
+.round-line input[type="number"], .group-time input { padding: 3px 5px; }
+.round-line input:disabled { color: #b6cee6; background: transparent; border-color: transparent; }
+.round-line .hint { margin: 0; font-size: 12px; }
+
+#shelf { margin: 0; align-self: start; }
+#shelf .shelf-row { grid-template-columns: 1fr; }
+
+@media screen and (min-width: 851px) {
+  #shelf {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .steps { padding: 14px 12px 0; gap: 4px; }
+  .steps button { flex: 1; padding: 7px 4px; font-size: 13px; }
+  .extra { flex-wrap: wrap; }
+  .extra input:first-child { flex-basis: 100%; }
+  .planning { padding: 12px; }
+  .planning .panel { padding: 14px; }
+
+}
+
 @media print {
+  .steps { display: none; }
   :root {
     color: #111;
     background: white;
@@ -711,7 +822,6 @@ select:focus-visible {
   header .button,
   aside,
   .shelf,
-  .workspace > .toolbar,
   .workspace > .section-title,
   .summary,
   .warnings,
@@ -827,10 +937,6 @@ select:focus-visible {
 .button {
   display: inline-block;
   text-decoration: none;
-}
-
-#place-all {
-  align-self: center;
 }
 
 /* Tutorial */

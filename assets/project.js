@@ -39,6 +39,10 @@ const ScheduleProject = (() => {
     return { id: newId(), name: 'Day ' + number, date: '', start: '09:00', items: [] };
   }
 
+  function newLunch() {
+    return { id: newId(), name: 'Lunch', duration: 60, autoLunch: true };
+  }
+
   function newProject() {
     return {
       version: VERSION,
@@ -46,8 +50,9 @@ const ScheduleProject = (() => {
       startDate: '',
       events: {},
       extras: [
-        { id: newId(), name: 'Lunch', duration: 60 },
-        { id: newId(), name: 'Tutorial', duration: 30 },
+        newLunch(),
+        { id: newId(), name: 'Tutorial for new competitors', duration: 30 },
+        { id: newId(), name: 'Winners ceremony', duration: 30 },
       ],
       days: [newDay(1)],
     };
@@ -144,21 +149,47 @@ const ScheduleProject = (() => {
 
     // See schemas/project-v1.schema.json for the file structure. The ID sets
     // also check uniqueness and references between different parts of a file.
+    const inactive = project.plan?.inactive ?? {};
+    if (typeof inactive !== 'object' || Array.isArray(inactive) ||
+        Object.keys(inactive).some(id => Object.hasOwn(events, id))) {
+      throw new Error('Invalid inactive events.');
+    }
+    const allEvents = { ...inactive, ...events };
+    const roundIds = new Set();
     const activityIds = new Set();
-    for (const [event, durations] of Object.entries(events)) {
+    for (const [event, durations] of Object.entries(allEvents)) {
       if (!EVENT_IDS.has(event) || !Array.isArray(durations) ||
           durations.length > 4 || !durations.every(validDuration)) {
         throw new Error('Invalid event or duration.');
       }
-      durations.forEach((_, index) => activityIds.add(roundId(event, index + 1)));
+      durations.forEach((_, index) => {
+        const id = roundId(event, index + 1);
+        roundIds.add(id);
+        if (events[event]) activityIds.add(id);
+      });
     }
 
     for (const extra of extras) {
       if (!extra || !validId(extra.id) || activityIds.has(extra.id) ||
+          (extra.autoLunch !== undefined && typeof extra.autoLunch !== 'boolean') ||
           !validName(extra.name) || !validDuration(extra.duration)) {
         throw new Error('Invalid activity.');
       }
       activityIds.add(extra.id);
+    }
+
+    if (project.plan !== undefined) {
+      const positive = n => Number.isSafeInteger(n) && n > 0;
+      const record = value => value && typeof value === 'object' && !Array.isArray(value);
+      const { total, capacity, minutes, counts, manual, dual = [] } = project.plan || {};
+      if (!record(project.plan) || !(total === null || positive(total)) || !positive(capacity) ||
+          !record(minutes) || !record(counts) || !Array.isArray(manual) ||
+          !Object.entries(minutes).every(([id, n]) => EVENT_IDS.has(id) && validDuration(n)) ||
+          !Object.entries(counts).every(([id, n]) => roundIds.has(id) && positive(n)) ||
+          !Array.isArray(dual) || !dual.every(id => EVENT_IDS.has(id) && allEvents[id]?.length > 2) ||
+          !manual.every(id => roundIds.has(id))) {
+        throw new Error('Invalid round planning settings.');
+      }
     }
 
     const dayIds = new Set();
@@ -198,6 +229,7 @@ const ScheduleProject = (() => {
     ROUND_COLOR,
     activities,
     newDay,
+    newLunch,
     newId,
     newProject,
     normalizeDates,

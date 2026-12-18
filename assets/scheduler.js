@@ -1,8 +1,8 @@
 'use strict';
 
 const {
-  EVENTS, MAX_DAYS, MAX_EXTRAS, ROUND_COLOR, activities,
-  newDay, newId, newProject, normalizeDates, parseProject, roundId, roundLabel,
+  EVENTS, MAX_DAYS, MAX_EXTRAS, activities,
+  newDay, newLunch, newId, newProject, normalizeDates, parseProject, roundId, roundLabel,
   serializeProject, validDate, validDuration,
 } = ScheduleProject;
 const STORAGE_KEY = 'wca-schedule-studio-v1';
@@ -11,7 +11,6 @@ const history = [];
 const byId = id => document.getElementById(id);
 
 let state = newProject();
-let target = '';
 let dragId = null;
 let zoom = 1;
 let toastTimer;
@@ -61,10 +60,11 @@ function normalizeRoundOrder() {
   }
 }
 
-function change(update) {
+function change(update, refresh = render) {
   history.push(JSON.stringify(state));
   if (history.length > 60) history.shift();
   update();
+  recalculate(state);
 
   const activityIds = new Set(activities(state).map(activity => activity.id));
   for (const day of state.days) {
@@ -73,7 +73,7 @@ function change(update) {
   normalizeRoundOrder();
   normalizeDates(state);
   persist();
-  render();
+  refresh();
 }
 
 function notify(message) {
@@ -95,6 +95,11 @@ function durationTime(minutes) {
   return hours + ':' + remainder;
 }
 
+function plannedTime(items) {
+  const minutes = items.reduce((sum, item) => sum + item.duration, 0);
+  return 'Planned: ' + durationTime(minutes).replace(/^0/, '');
+}
+
 function time(minutes) {
   const days = Math.floor(minutes / 1440);
   const clock = durationTime(minutes % 1440);
@@ -104,10 +109,6 @@ function time(minutes) {
 function unscheduled(all = activities(state)) {
   const placed = new Set(state.days.flatMap(day => day.items));
   return all.filter(activity => !placed.has(activity.id));
-}
-
-function selectedDay() {
-  return state.days.find(day => day.id === target);
 }
 
 function move(id, dayId, index) {
@@ -154,33 +155,61 @@ function insertionIndex(dayBody, clientY) {
   return day.items.length;
 }
 
-function renderEvent([id, name]) {
-  const durations = state.events[id] || [];
-  const count = durations.length;
-  const controls = count ? `
-    <div class="round-count">
-      <button class="small" data-round-minus="${id}" aria-label="Remove a round from ${name}" ${count === 1 ? 'disabled' : ''}>−</button>
-      <span>${count}</span>
-      <button class="small" data-round-plus="${id}" aria-label="Add a round to ${name}" ${count === 4 ? 'disabled' : ''}>+</button>
-    </div>` : '';
-  const rounds = count ? `
-    <div class="rounds">
-      ${durations.map((duration, index) => `
-        <label>
-          ${roundLabel(index, count)} · min
-          <input type="number" min="${duration % 5 || 5}" max="1440" step="5" value="${duration}"
-            data-duration="${id}" data-index="${index}">
-        </label>`).join('')}
-    </div>` : '';
+function renderEventPicker() {
+  byId('event-picker').innerHTML = EVENTS.map(([id, name]) => `
+    <label><input type="checkbox" data-event="${id}" ${state.events[id]?.length ? 'checked' : ''}>
+      ${name}</label>`).join('');
+}
 
+const collapsedEvents = new Set();
+
+function renderEvent([id, name]) {
+  const durations = state.events[id];
+  const count = durations.length;
+  const collapsed = collapsedEvents.has(id);
   return `
     <div class="event">
       <div class="event-head">
-        <input type="checkbox" aria-label="Include ${name}" data-event="${id}" ${count ? 'checked' : ''}>
-        <strong style="color:${ROUND_COLOR}">${name}</strong>
-        ${controls}
+        <button class="event-toggle" data-toggle-event="${id}" aria-expanded="${!collapsed}"
+          aria-controls="grid-${id}">${name}</button>
+        <span class="event-total" id="total-${id}" ${collapsed ? '' : 'hidden'}></span>
+        <label class="group-time" id="minutes-${id}" ${collapsed ? 'hidden' : ''}>Min/group
+          <input type="number" min="1" max="1440" data-minutes="${id}"
+            value="${state.plan.minutes[id] ?? groupMinutes[id]}">
+        </label>
+        <div class="round-count" id="controls-${id}" ${collapsed ? 'hidden' : ''}>
+          <small>Rounds:</small>
+          <button class="small" data-round-minus="${id}" aria-label="Remove a round from ${name}" ${count === 1 ? 'disabled' : ''}>-</button>
+          <span>${count}</span>
+          <button class="small" data-round-plus="${id}" aria-label="Add a round to ${name}" ${count === 4 ? 'disabled' : ''}>+</button>
+        </div>
       </div>
-      ${rounds}
+      <div class="round-grid" id="grid-${id}" ${collapsed ? 'hidden' : ''}>
+        <div class="round-line round-heading">
+          <span>Round</span><span>Competitors</span><span></span>
+          <span>Estimate</span><span>Round (min)</span><span>Auto</span>
+        </div>
+        ${durations.map((_, index) => {
+          const key = roundId(id, index + 1);
+          const label = roundLabel(index, count);
+          const dual = index === 1 && count > 2 ? `
+            <label><input type="checkbox" data-dual="${id}"
+              ${state.plan.dual.includes(id) ? 'checked' : ''}>Dual</label>` : '';
+          return `<div class="round-line">
+            <strong>${label}</strong>
+            <input type="number" min="1" data-count="${key}" aria-label="${name} ${label} competitors">
+            <span>${index === 0 ? `
+              <label id="count-option-${id}">
+                <input type="checkbox" id="count-auto-${id}" data-count-auto="${id}"
+                  aria-label="Auto competitor count for ${name}">Auto
+              </label>` : dual}</span>
+            <span class="hint" id="estimate-${key}"></span>
+            <input type="number" min="1" max="1440" step="5" aria-label="${name} ${label} minutes"
+              data-duration="${id}" data-index="${index}" id="time-${key}">
+            <input type="checkbox" data-auto="${key}" aria-label="Auto duration for ${name} ${label}">
+          </div>`;
+        }).join('')}
+      </div>
     </div>`;
 }
 
@@ -192,7 +221,7 @@ function renderExtra({ id, name, duration }) {
       <input aria-label="Duration in minutes" type="number" min="${duration % 5 || 5}" max="1440"
         step="5" value="${duration}" data-extra-duration="${id}">
       <button class="small" data-duplicate-extra="${id}" aria-label="Duplicate ${label}" title="Duplicate activity"
-        ${state.extras.length >= MAX_EXTRAS ? 'disabled' : ''}>+</button>
+        ${state.extras.length >= MAX_EXTRAS ? 'disabled' : ''}>Duplicate</button>
       <button class="small" data-delete-extra="${id}" aria-label="Delete ${label}">×</button>
     </div>`;
 }
@@ -206,7 +235,6 @@ function renderUnscheduledRow(heading, items, isEvent = false) {
       <div class="chip" draggable="true" data-drag="${activity.id}" style="--color:${activity.color}" title="${name}">
         <b>${chipText}</b>
         <span>${activity.duration}m</span>
-        <button class="small" data-place="${activity.id}" aria-label="Place ${name} on selected day">+</button>
       </div>`;
   }).join('');
 
@@ -219,7 +247,6 @@ function renderUnscheduledRow(heading, items, isEvent = false) {
 
 function renderUnscheduled(pending) {
   byId('unassigned-count').textContent = '(' + pending.length + ')';
-  byId('place-all').disabled = pending.length === 0;
 
   const roundsByEvent = new Map(EVENTS.map(([id]) => [id, []]));
   const otherActivities = [];
@@ -236,7 +263,7 @@ function renderUnscheduled(pending) {
   if (otherActivities.length) rows.push(renderUnscheduledRow('Other activities', otherActivities));
 
   byId('unassigned').innerHTML = rows.join('') ||
-    '<div class="hint">All activities scheduled. Drop a round here to remove it from the timetable.</div>';
+    '<div class="hint">All activities scheduled.</div>';
 }
 
 function roundWarnings() {
@@ -302,7 +329,6 @@ function renderDay(day, byActivityId, rangeStart, height, warnings) {
       <div class="day-head">
         <div class="section-title">
           <span class="hint">${day.items.length} activities</span>
-          <button class="small" data-delete-day="${day.id}" ${state.days.length === 1 ? 'disabled' : ''}>Remove day</button>
         </div>
         <input class="day-name" aria-label="Day name" maxlength="200" value="${name}" data-day-name="${day.id}">
         <h3 class="print-only">${name}${date ? ' · ' + date : ''}</h3>
@@ -347,32 +373,107 @@ function renderTimeline(all, warnings) {
     ${state.days.map(day => renderDay(day, byActivityId, range.start, height, warnings)).join('')}`;
 }
 
+// Keep the input elements in place while editing so Tab and clicks still work.
+function refreshPlan() {
+  const plan = state.plan;
+  byId('total').value = plan.total ?? '';
+  byId('capacity').value = plan.capacity;
+  let incomplete = 0;
+  for (const [event, durations] of Object.entries(state.events)) {
+    const before = incomplete;
+    durations.forEach((value, index) => {
+      const key = roundId(event, index + 1);
+      const { automatic, count, groups, duration } = estimate(state, event, index);
+      const input = document.querySelector(`[data-count="${key}"]`);
+      input.value = count ?? '';
+      input.placeholder = 'Enter';
+      input.disabled = index === 1 && plan.dual.includes(event);
+      if (index === 0) {
+        byId('count-option-' + event).hidden = automatic === null;
+        const auto = byId('count-auto-' + event);
+        auto.checked = automatic !== null && !plan.counts[key];
+        input.disabled = auto.checked;
+      }
+      const previous = index ? estimate(state, event, index - 1).count : plan.total;
+      const tooMany = previous && count > previous;
+      const manual = plan.manual.includes(key);
+      const ready = validDuration(duration);
+      const output = byId('estimate-' + key);
+      output.textContent = tooMany ? 'Check competitor count' :
+        !count ? 'Enter count' : !ready ? 'Exceeds 24 hours' :
+        groups + (groups === 1 ? ' group' : ' groups') + ' · ' + duration + ' min';
+      const time = byId('time-' + key);
+      time.value = manual || ready ? value : '';
+      time.min = value % 5 || 5;
+      time.disabled = !manual;
+      document.querySelector(`[data-auto="${key}"]`).checked = !manual;
+      const missing = !ready && !manual;
+      input.setAttribute('aria-invalid', String(Boolean(tooMany || (!count && !manual))));
+      time.setAttribute('aria-invalid', String(missing));
+      if (missing || tooMany) incomplete++;
+    });
+    const summary = byId('total-' + event);
+    const review = incomplete - before;
+    summary.classList.toggle('needs-review', review > 0);
+    const length = durationTime(durations.reduce((sum, n) => sum + n, 0)).replace(/^0/, '');
+    summary.textContent = durations.length + (durations.length === 1 ? ' round' : ' rounds') +
+      ' / ' + (review ? review + ' to review' : length);
+  }
+  byId('plan-time').textContent = incomplete ? incomplete + ' to review' :
+    plannedTime(activities(state));
+  return incomplete;
+}
+
+const stageButtons = { setup: 'setup-step', rounds: 'rounds-step', arrange: 'schedule-step' };
+
+function showStage(stage) {
+  if (stage === 'arrange' && refreshPlan()) {
+    stage = 'rounds';
+    notify('Check competitor counts or supply missing round times.');
+  }
+  for (const [id, buttonId] of Object.entries(stageButtons)) {
+    const active = id === stage;
+    byId(id).hidden = !active;
+    byId(buttonId).classList.toggle('primary', active);
+    byId(buttonId).setAttribute('aria-current', active ? 'step' : 'false');
+  }
+  byId('print').hidden = byId('export').hidden = stage !== 'arrange';
+  render();
+  window.scrollTo(0, 0);
+}
+
+for (const [stage, buttonId] of Object.entries(stageButtons)) {
+  byId(buttonId).onclick = () => showStage(stage);
+}
+byId('plan-next').onclick = () => showStage('rounds');
+byId('back-basic').onclick = () => showStage('setup');
+byId('continue').onclick = () => showStage('arrange');
+
 function render() {
-  if (!selectedDay()) target = state.days[0].id;
+  ensurePlan(state);
   byId('name').value = state.name;
   byId('start-date').value = state.startDate;
   byId('undo').disabled = history.length === 0;
-  byId('add-day').disabled = state.days.length >= MAX_DAYS;
+  byId('day-count').max = MAX_DAYS;
+  byId('day-count').value = state.days.length;
   byId('add-extra').disabled = state.extras.length >= MAX_EXTRAS;
-  document.querySelectorAll('[data-preset]').forEach(button => {
-    button.disabled = state.extras.length >= MAX_EXTRAS;
-  });
-  byId('events').innerHTML = EVENTS.map(renderEvent).join('');
+  renderEventPicker();
+  const selected = EVENTS.filter(([id]) => state.events[id]?.length);
+  byId('no-events').hidden = selected.length > 0;
+  byId('events').innerHTML = selected.map(renderEvent).join('');
+  refreshPlan();
   byId('extras').innerHTML = state.extras.map(renderExtra).join('');
-  byId('target').innerHTML = state.days.map(day => `
-    <option value="${day.id}" ${target === day.id ? 'selected' : ''}>${escapeHtml(day.name)}</option>`).join('');
-
   const all = activities(state);
   const pending = unscheduled(all);
   renderUnscheduled(pending);
   const warnings = roundWarnings();
   renderTimeline(all, warnings);
 
-  const planned = durationTime(all.reduce((total, activity) => total + activity.duration, 0));
+
   byId('summary').innerHTML = `
     <span><strong>${state.days.length}</strong> day${state.days.length > 1 ? 's' : ''}</span>
     <span><strong>${all.length - pending.length}/${all.length}</strong> activities placed</span>
-    <span><strong>${planned}</strong> planned</span>`;
+    <span><strong>${plannedTime(all)}</strong></span>`;
   byId('warnings').innerHTML = warnings.length
     ? '<div class="warnings">' + warnings.map(warning => '<div>⚠ ' + escapeHtml(warning) + '</div>').join('') + '</div>'
     : '';
@@ -380,32 +481,69 @@ function render() {
 }
 
 function changeEvent(input, event) {
-  const placed = !input.checked &&
-    state.days.some(day => day.items.some(id => id.startsWith(event + '-r')));
-  if (placed && !confirm('Remove this event and its scheduled rounds?')) {
-    render();
+  const scheduled = state.days.some(day => day.items.some(id => id.startsWith(event + '-r')));
+  if (!input.checked && scheduled && !confirm('Remove this event from the timetable? Its round settings will be kept, but you will need to place the rounds again.')) {
+    input.checked = true;
     return;
   }
-  change(() => {
-    if (input.checked) state.events[event] = [30];
-    else delete state.events[event];
-  });
+  change(() => setEventSelected(state, event, input.checked));
 }
 
 document.addEventListener('change', event => {
   const input = event.target;
   const { dataset, value } = input;
 
+  if (dataset.countAuto) {
+    const key = roundId(dataset.countAuto, 1);
+    change(() => {
+      if (input.checked) delete state.plan.counts[key];
+      else state.plan.counts[key] = estimate(state, dataset.countAuto, 0).count;
+    }, refreshPlan);
+    return;
+  }
+
+  if (dataset.auto || dataset.dual) {
+    change(() => {
+      const { plan } = state;
+      if (dataset.auto) {
+        plan.manual = plan.manual.filter(key => key !== dataset.auto);
+        if (!input.checked) plan.manual.push(dataset.auto);
+      } else {
+        plan.dual = plan.dual.filter(id => id !== dataset.dual);
+        if (input.checked) plan.dual.push(dataset.dual);
+      }
+    }, refreshPlan);
+    return;
+  }
+
+  if (dataset.count || dataset.minutes || ['total', 'capacity'].includes(input.id)) {
+    const n = Number(value);
+    const optional = dataset.count || input.id === 'total';
+    if (!(optional && value === '') && (!Number.isSafeInteger(n) || n < 1 || (dataset.minutes && n > 1440))) {
+      notify('Enter a positive whole number within range.');
+      render();
+      return;
+    }
+    change(() => {
+      if (dataset.count) {
+        if (n) state.plan.counts[dataset.count] = n;
+        else delete state.plan.counts[dataset.count];
+      } else if (dataset.minutes) state.plan.minutes[dataset.minutes] = n;
+      else state.plan[input.id] = n || null;
+    }, refreshPlan);
+    return;
+  }
+
   switch (input.id) {
+    case 'day-count':
+      resizeDays(Number(value));
+      return;
     case 'name':
       change(() => { state.name = value.slice(0, 200); });
       return;
     case 'start-date':
       if (validDate(value)) change(() => { state.startDate = value; });
       else render();
-      return;
-    case 'target':
-      target = value;
       return;
     case 'zoom':
       zoom = Number(value);
@@ -425,14 +563,18 @@ document.addEventListener('change', event => {
 
     change(() => {
       if (dataset.duration) {
+        const key = roundId(dataset.duration, Number(dataset.index) + 1);
+        if (!state.plan.manual.includes(key)) state.plan.manual.push(key);
         state.events[dataset.duration][Number(dataset.index)] = duration;
       } else {
         state.extras.find(extra => extra.id === dataset.extraDuration).duration = duration;
       }
-    });
+    }, dataset.duration ? refreshPlan : render);
   } else if (dataset.extraName) {
     change(() => {
-      state.extras.find(extra => extra.id === dataset.extraName).name = value.slice(0, 200);
+      const extra = state.extras.find(item => item.id === dataset.extraName);
+      extra.name = value.slice(0, 200);
+      if (extra.name !== 'Lunch') delete extra.autoLunch;
     });
   } else if (dataset.dayName) {
     change(() => {
@@ -454,6 +596,43 @@ function addExtra(name, duration) {
   change(() => { state.extras.push({ id: newId(), name, duration }); });
 }
 
+function resizeDays(count) {
+  const delta = count - state.days.length;
+  if (!Number.isInteger(count) || count < 1 || count > MAX_DAYS) {
+    notify(`Enter a whole number from 1 to ${MAX_DAYS} days.`);
+    render();
+    return;
+  }
+  if (delta > 0 && state.extras.length + delta > MAX_EXTRAS) {
+    notify('Remove some activities to make room for the additional lunches.');
+    render();
+    return;
+  }
+  if (!delta) return;
+
+  // Prefer lunches on removed days, then unplaced lunches, then other placements.
+  const removed = new Set(state.days.slice(count).flatMap(day => day.items));
+  const kept = new Set(state.days.slice(0, count).flatMap(day => day.items));
+  const priority = id => removed.has(id) ? 0 : kept.has(id) ? 2 : 1;
+  const lunches = state.extras.filter(extra => extra.autoLunch).reverse();
+  const discard = lunches.sort((a, b) => priority(a.id) - priority(b.id))
+    .slice(0, Math.max(0, lunches.length - count));
+  if ((removed.size || discard.some(extra => kept.has(extra.id))) &&
+      !confirm('Remove the last days and their extra lunches? Other activities on removed days will return to Unscheduled.')) {
+    render();
+    return;
+  }
+
+  change(() => {
+    state.days = state.days.slice(0, count);
+    state.extras = state.extras.filter(extra => !discard.includes(extra));
+    while (state.days.length < count) {
+      state.days.push(newDay(state.days.length + 1));
+      state.extras.push(newLunch());
+    }
+  });
+}
+
 function resizeRounds(event, increment) {
   const durations = state.events[event];
   if (!durations) return;
@@ -467,46 +646,69 @@ function resizeRounds(event, increment) {
   });
 }
 
+const projectMenu = byId('project-menu');
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && projectMenu.open) {
+    projectMenu.open = false;
+    projectMenu.querySelector('summary').focus();
+  }
+});
+
 document.addEventListener('click', event => {
+  if (projectMenu.open && !event.target.closest('summary')) projectMenu.open = false;
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
 
-  if (data.preset) {
-    if (data.preset === 'lunch') addExtra('Lunch', 60);
-    else addExtra('Tutorial', 30);
+  if (data.toggleEvent) {
+    const id = data.toggleEvent;
+    const collapsed = !collapsedEvents.has(id);
+    if (collapsed) collapsedEvents.add(id);
+    else collapsedEvents.delete(id);
+    button.setAttribute('aria-expanded', String(!collapsed));
+    byId('total-' + id).hidden = !collapsed;
+    for (const prefix of ['minutes-', 'controls-', 'grid-']) byId(prefix + id).hidden = collapsed;
   } else if (data.duplicateExtra) {
     const source = state.extras.find(extra => extra.id === data.duplicateExtra);
     if (source && state.extras.length < MAX_EXTRAS) {
-      change(() => { state.extras.push({ ...source, id: newId() }); });
+      addExtra(source.name, source.duration);
     }
   } else if (data.roundPlus || data.roundMinus) {
     resizeRounds(data.roundPlus || data.roundMinus, data.roundPlus ? 1 : -1);
-  } else if (data.place) {
-    move(data.place, target, selectedDay().items.length);
   } else if (data.unplace) {
     move(data.unplace, null, 0);
   } else if (data.deleteExtra && confirm('Delete this activity from the project?')) {
     change(() => { state.extras = state.extras.filter(extra => extra.id !== data.deleteExtra); });
-  } else if (data.deleteDay && confirm('Remove this day? Its activities will return to Unscheduled.')) {
-    change(() => { state.days = state.days.filter(day => day.id !== data.deleteDay); });
   }
 });
 
 byId('add-extra').onclick = () => addExtra('New activity', 30);
-byId('add-day').onclick = () => {
-  if (state.days.length < MAX_DAYS) {
-    change(() => { state.days.push(newDay(state.days.length + 1)); });
+byId('clear').onclick = () => {
+  if (!confirm('Clear the entire project and restore the defaults? This removes the plan, schedule and undo history from this browser. Downloaded files are unaffected. This cannot be undone.')) return;
+
+  collapsedEvents.clear();
+  state = newProject();
+  ensurePlan(state);
+  history.length = 0;
+  dragId = null;
+  zoom = 1;
+  byId('zoom').value = String(zoom);
+  byId('toast').hidden = true;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    byId('status').textContent = '';
+  } catch {
+    byId('status').textContent = 'Project reset, but the saved browser copy could not be removed.';
   }
+  showStage('setup');
 };
-byId('place-all').onclick = () => {
-  change(() => { selectedDay().items.push(...unscheduled().map(activity => activity.id)); });
-};
+
 byId('undo').onclick = () => {
   if (!history.length) return;
   state = JSON.parse(history.pop());
   persist();
   render();
+  if (!byId('arrange').hidden && refreshPlan()) showStage('rounds');
 };
 
 function clearDrop() {
@@ -588,7 +790,9 @@ byId('file').onchange = async event => {
     if (file.size > MAX_FILE_BYTES) throw new Error('Project file is too large.');
     const next = parseProject(await file.text());
     if (confirm('Replace the current project with this file? You can undo this.')) {
+      collapsedEvents.clear();
       change(() => { state = next; });
+      showStage('setup');
       notify('Project loaded.');
     }
   } catch (error) {
@@ -666,4 +870,5 @@ byId('export').onclick = () => download(renderTimetable(), 'html', 'text/html');
 
 restoreProject();
 normalizeRoundOrder();
-render();
+recalculate(state);
+showStage('setup');
