@@ -38,18 +38,6 @@ function defaultsToOneGroup(event) {
   return event === '444bf' || event === '555bf';
 }
 
-function ensurePlan(project) {
-  if (project.plan) {
-    project.plan.attempts ??= {};
-    project.plan.dual ??= [];
-    project.plan.groups ??= {};
-    return;
-  }
-  // Preserve all durations in files saved before planning was available.
-  const manual = activities(project).filter(item => item.event).map(item => item.id);
-  project.plan = { total: null, capacity: null, attempts: {}, counts: {}, groups: {}, minutes: {}, dual: [], manual };
-}
-
 function setEventSelected(project, event, selected) {
   const inactive = project.plan.inactive ??= {};
   if (selected) {
@@ -110,7 +98,6 @@ function setRoundValue(project, event, index, field, value) {
 }
 
 function recalculate(project) {
-  ensurePlan(project);
   const { manual, counts } = project.plan;
   // Keep settings for unchecked events, but only recalculate selected rounds.
   const allEvents = { ...project.plan.inactive, ...project.events };

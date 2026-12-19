@@ -11,8 +11,11 @@ const planner = vm.runInNewContext([
   '({ ...ScheduleProject, estimate, recalculate, setEventSelected, setRoundValue })',
 ].join('\n'));
 
-const project = planner.newProject();
-project.events = { '222': [45] };
+const oldProject = planner.newProject();
+oldProject.version = 1;
+delete oldProject.plan;
+oldProject.events = { '222': [45] };
+const project = planner.parseProject(JSON.stringify(oldProject));
 planner.recalculate(project);
 const plan = project.plan;
 assert.equal(planner.parseProject(planner.serializeProject(project)).plan.capacity, null);

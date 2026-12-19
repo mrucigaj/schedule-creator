@@ -5,6 +5,7 @@ const {
   newDay, newLunch, newId, newProject, normalizeDates, parseProject, roundId, roundLabel,
   serializeProject, validDate, validDuration,
 } = ScheduleProject;
+// Keep the original key so existing browser saves pass through the importer.
 const STORAGE_KEY = 'wca-schedule-studio-v1';
 const MAX_FILE_BYTES = 2_000_000;
 const history = [];
@@ -515,7 +516,6 @@ byId('back-basic').onclick = () => showStage('setup');
 byId('continue').onclick = () => showStage('arrange');
 
 function render() {
-  ensurePlan(state);
   byId('name').value = state.name;
   byId('start-date').value = state.startDate;
   byId('undo').disabled = history.length === 0;
@@ -759,7 +759,6 @@ byId('clear').onclick = () => {
 
   collapsedEvents.clear();
   state = newProject();
-  ensurePlan(state);
   history.length = 0;
   dragId = null;
   zoom = 1;

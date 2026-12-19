@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "name": "Planning example",
+  "startDate": "2027-01-02",
+  "events": { "333": [60], "333fm": [75], "333mbf": [80] },
+  "plan": {
+    "total": 80,
+    "capacity": 20,
+    "counts": { "333fm-r1": 10 },
+    "groups": { "333-r1": 4 },
+    "minutes": { "333": 15 },
+    "manual": ["333mbf-r1"],
+    "dual": [],
+    "inactive": { "222": [45] },
+    "attempts": { "333fm-r1": 3, "333mbf-r1": 2 }
+  },
+  "extras": [{ "id": "id-lunch", "name": "Lunch", "duration": 60, "autoLunch": true }],
+  "days": [{
+    "id": "id-day", "name": "Saturday", "date": "2027-01-02", "start": "09:00",
+    "items": ["333fm-r1", "333-r1", "333mbf-r1", "id-lunch", "333fm-r1-a2", "333mbf-r1-a2", "333fm-r1-a3"]
+  }]
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Schedule Studio project v2",
+  "description": "Editable project saved by Schedule Studio.",
+  "type": "object",
+  "required": ["version", "name", "plan", "events", "extras", "days"],
+  "properties": {
+    "version": { "const": 2 },
+    "name": { "$ref": "#/$defs/name" },
+    "startDate": {
+      "description": "Competition start date, or an empty string.",
+      "$ref": "#/$defs/date"
+    },
+    "plan": {
+      "type": "object",
+      "required": ["total", "capacity", "counts", "minutes", "manual"],
+      "properties": {
+        "total": { "type": ["integer", "null"], "minimum": 1 },
+        "capacity": { "type": ["integer", "null"], "minimum": 1 },
+        "inactive": { "$ref": "#/properties/events", "description": "Round durations for unchecked events." },
+        "attempts": {
+          "type": "object",
+          "patternProperties": {
+            "^333fm-r[1-4]$": { "enum": [1, 3] },
+            "^333mbf-r[1-4]$": { "enum": [1, 2, 3] }
+          },
+          "additionalProperties": false
+        },
+        "groups": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
+        "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
+        "minutes": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1440 } },
+        "dual": { "type": "array", "items": { "type": "string" } },
+        "manual": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "events": {
+      "description": "Selected WCA event IDs mapped to round durations in order.",
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "333", "222", "444", "555", "666", "777", "333bf", "333fm", "333oh",
+          "clock", "minx", "pyram", "skewb", "sq1", "444bf", "555bf", "333mbf", "fto"
+        ]
+      },
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 4,
+        "items": { "$ref": "#/$defs/duration" }
+      }
+    },
+    "extras": {
+      "type": "array",
+      "maxItems": 300,
+      "items": { "$ref": "#/$defs/extra" }
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/day" }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "maxLength": 200 },
+    "date": { "type": "string", "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?(?![\\s\\S])" },
+    "customId": { "type": "string", "pattern": "^id-[a-z0-9-]+(?![\\s\\S])" },
+    "duration": { "type": "integer", "minimum": 1, "maximum": 1440 },
+    "extra": {
+      "type": "object",
+      "required": ["id", "name", "duration"],
+      "properties": {
+        "id": { "$ref": "#/$defs/customId" },
+        "name": { "$ref": "#/$defs/name" },
+        "autoLunch": { "type": "boolean" },
+        "duration": { "$ref": "#/$defs/duration" }
+      }
+    },
+    "day": {
+      "type": "object",
+      "required": ["id", "name", "date", "start", "items"],
+      "properties": {
+        "id": { "$ref": "#/$defs/customId" },
+        "name": { "$ref": "#/$defs/name" },
+        "date": {
+          "description": "Stored for compatibility. Derived from startDate and day order on save.",
+          "$ref": "#/$defs/date"
+        },
+        "start": { "type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9](?![\\s\\S])" },
+        "items": {
+          "description": "Scheduled activity IDs, in order. A round ID has the form 333-r1.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:id-[a-z0-9-]+|[a-z0-9]+-r[1-4]|333(?:fm|mbf)-r[1-4]-a[23])(?![\\s\\S])"
+          }
+        }
+      }
+    }
+  }
+}

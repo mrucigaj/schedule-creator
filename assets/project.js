@@ -2,7 +2,7 @@
 
 // Classic scripts also work when index.html is opened directly from disk.
 const ScheduleProject = (() => {
-  const VERSION = 1;
+  const VERSION = 2;
   const MAX_DAYS = 30;
   const MAX_EXTRAS = 300;
   const ROUND_COLOR = '#85c4ff';
@@ -43,9 +43,14 @@ const ScheduleProject = (() => {
     return { id: newId(), name: 'Lunch', duration: 60, autoLunch: true };
   }
 
+  function newPlan() {
+    return { total: null, capacity: null, attempts: {}, counts: {}, groups: {}, minutes: {}, dual: [], manual: [] };
+  }
+
   function newProject() {
     return {
       version: VERSION,
+      plan: newPlan(),
       name: 'My competition',
       startDate: '',
       events: {},
@@ -138,8 +143,8 @@ const ScheduleProject = (() => {
     if (!project || typeof project !== 'object' || Array.isArray(project)) {
       throw new Error('Invalid project structure.');
     }
-    if (project.version !== VERSION) {
-      throw new Error('Unsupported project version. This app opens version 1 projects.');
+    if (project.version !== 1 && project.version !== VERSION) {
+      throw new Error('Unsupported project version. This app opens version 1 and 2 projects.');
     }
 
     const { name, startDate, events, extras, days } = project;
@@ -153,10 +158,10 @@ const ScheduleProject = (() => {
       throw new Error('Invalid competition start date.');
     }
 
-    // See schemas/project-v1.schema.json for the file structure. The ID sets
+    // See schemas/project-v2.schema.json for the file structure. The ID sets
     // also check uniqueness and references between different parts of a file.
-    const inactive = project.plan?.inactive ?? {};
-    if (typeof inactive !== 'object' || Array.isArray(inactive) ||
+    const { inactive = {} } = project.plan ?? {};
+    if (!inactive || typeof inactive !== 'object' || Array.isArray(inactive) ||
         Object.keys(inactive).some(id => Object.hasOwn(events, id))) {
       throw new Error('Invalid inactive events.');
     }
@@ -184,7 +189,7 @@ const ScheduleProject = (() => {
       activityIds.add(extra.id);
     }
 
-    if (project.plan !== undefined) {
+    if (project.version === VERSION || project.plan !== undefined) {
       const attempts = project.plan?.attempts ?? {};
       if (project.plan?.attempts === null || typeof attempts !== 'object' || Array.isArray(attempts)) {
         throw new Error('Invalid attempt settings.');
@@ -229,9 +234,22 @@ const ScheduleProject = (() => {
     }
   }
 
+  function migrateV1(project) {
+    // Development builds already saved planning data under version 1.
+    if (!project.plan) {
+      project.plan = newPlan();
+      project.plan.manual = activities(project).filter(item => item.event).map(item => item.id);
+    }
+    project.version = VERSION;
+  }
+
   function parseProject(json) {
     const project = JSON.parse(json);
     validateProject(project);
+    if (project.version === 1) migrateV1(project);
+    project.plan.attempts ??= {};
+    project.plan.dual ??= [];
+    project.plan.groups ??= {};
     normalizeDates(project);
     return project;
   }

@@ -11,28 +11,6 @@
       "description": "Competition start date, or an empty string. Older v1 files omit this field.",
       "$ref": "#/$defs/date"
     },
-    "plan": {
-      "type": "object",
-      "required": ["total", "capacity", "counts", "minutes", "manual"],
-      "properties": {
-        "total": { "type": ["integer", "null"], "minimum": 1 },
-        "capacity": { "type": ["integer", "null"], "minimum": 1 },
-        "inactive": { "$ref": "#/properties/events", "description": "Round durations for unchecked events." },
-        "attempts": {
-          "type": "object",
-          "patternProperties": {
-            "^333fm-r[1-4]$": { "enum": [1, 3] },
-            "^333mbf-r[1-4]$": { "enum": [1, 2, 3] }
-          },
-          "additionalProperties": false
-        },
-        "groups": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
-        "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
-        "minutes": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1440 } },
-        "dual": { "type": "array", "items": { "type": "string" } },
-        "manual": { "type": "array", "items": { "type": "string" } }
-      }
-    },
     "events": {
       "description": "Selected WCA event IDs mapped to round durations in order.",
       "type": "object",
@@ -71,7 +49,6 @@
       "properties": {
         "id": { "$ref": "#/$defs/customId" },
         "name": { "$ref": "#/$defs/name" },
-        "autoLunch": { "type": "boolean" },
         "duration": { "$ref": "#/$defs/duration" }
       }
     },
@@ -92,7 +69,7 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "pattern": "^(?:id-[a-z0-9-]+|[a-z0-9]+-r[1-4]|333(?:fm|mbf)-r[1-4]-a[23])(?![\\s\\S])"
+            "pattern": "^(?:id-[a-z0-9-]+|[a-z0-9]+-r[1-4])(?![\\s\\S])"
           }
         }
       }
