@@ -201,7 +201,7 @@ function renderEvent([id, name]) {
         <div class="round-line round-heading">
           <span>Round</span><span>Competitors</span>
           <span>${id === '333fm' ? 'Format' : attempts ? 'Attempts' : 'Groups'}</span>
-          <span>${attempts ? 'Min per attempt' : 'Round (min)'}</span>
+          <span>${attempts ? 'Min per attempt' : 'Duration (min)'}</span>
         </div>
         ${durations.map((_, index) => {
           const key = roundId(id, index + 1);
