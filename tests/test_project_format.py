@@ -8,7 +8,10 @@ from jsonschema import Draft202012Validator
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / "schemas/project-v1.schema.json").read_text(encoding="utf-8"))
+V1_SCHEMA = json.loads((ROOT / "schemas/project-v1.schema.json").read_text(encoding="utf-8"))
+V1_VALIDATOR = Draft202012Validator(V1_SCHEMA)
+CURRENT = json.loads((ROOT / "tests/fixtures/project-v2.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "schemas/project-v2.schema.json").read_text(encoding="utf-8"))
 LEGACY = json.loads((ROOT / "tests/fixtures/legacy-project-v1.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
 
@@ -24,7 +27,7 @@ class ProjectFormatTests(unittest.TestCase):
         )
 
     def round_trip(self, project):
-        VALIDATOR.validate(project)
+        (V1_VALIDATOR if project["version"] == 1 else VALIDATOR).validate(project)
         result = self.run_codec(project)
         self.assertEqual(result.returncode, 0, result.stderr)
         exported = json.loads(result.stdout)
@@ -32,18 +35,39 @@ class ProjectFormatTests(unittest.TestCase):
         return exported
 
     def test_schema_is_valid(self):
+        Draft202012Validator.check_schema(V1_SCHEMA)
         Draft202012Validator.check_schema(SCHEMA)
+
+    def test_v2_round_trip(self):
+        self.assertEqual(CURRENT, self.round_trip(CURRENT))
+
+    def test_development_v1_preserves_planning_and_attempts(self):
+        draft = dict(CURRENT, version=1)
+        self.assertFalse(V1_VALIDATOR.is_valid(draft))
+        result = self.run_codec(draft)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(CURRENT, json.loads(result.stdout))
+
+    def test_v2_requires_plan(self):
+        project = dict(LEGACY, version=2)
+        self.assertFalse(VALIDATOR.is_valid(project))
+        self.assertNotEqual(self.run_codec(project).returncode, 0)
 
     def test_new_project_exports_and_reopens(self):
         result = self.run_codec(None, "--new")
         self.assertEqual(result.returncode, 0, result.stderr)
         project = json.loads(result.stdout)
-        self.assertEqual(1, project["version"])
+        self.assertEqual(2, project["version"])
         self.assertEqual(project, self.round_trip(project))
 
     def test_legacy_dates_are_inferred_and_save_keeps_schedule(self):
         exported = self.round_trip(LEGACY)
         expected = copy.deepcopy(LEGACY)
+        expected["version"] = 2
+        expected["plan"] = {
+            "total": None, "capacity": None, "counts": {}, "minutes": {}, "groups": {},
+            "dual": [], "attempts": {}, "manual": ["333-r1", "333-r2", "fto-r1"],
+        }
         expected["startDate"] = "2027-01-02"
         expected["days"][0]["date"] = "2027-01-02"
         self.assertEqual(expected, exported)
@@ -74,7 +98,7 @@ class ProjectFormatTests(unittest.TestCase):
         self.assertEqual(project["days"][0]["items"], exported["days"][0]["items"])
 
     def test_project_size_limits_match_the_schema(self):
-        project = copy.deepcopy(LEGACY)
+        project = copy.deepcopy(CURRENT)
         project["startDate"] = ""
         fields = SCHEMA["properties"]
         for field in ("days", "extras"):
@@ -82,6 +106,7 @@ class ProjectFormatTests(unittest.TestCase):
             template = project[field][0]
             project[field] = [dict(template, id=f"id-{field}-{i}") for i in range(maximum)]
         for day in project["days"]:
+            day["date"] = ""
             day["items"] = []
 
         self.assertEqual(project, self.round_trip(project))
@@ -94,7 +119,7 @@ class ProjectFormatTests(unittest.TestCase):
 
     def test_schema_and_importer_reject_invalid_structure(self):
         cases = {
-            "future version": {"version": 2},
+            "future version": {"version": 3},
             "missing days": {"days": []},
             "unknown event": {"events": {"unknown": [30]}},
             "too many rounds": {"events": {"333": [1, 2, 3, 4, 5]}},
@@ -108,7 +133,7 @@ class ProjectFormatTests(unittest.TestCase):
         }
         for label, fields in cases.items():
             with self.subTest(label=label):
-                project = {**LEGACY, **fields}
+                project = {**CURRENT, **fields}
                 self.assertFalse(VALIDATOR.is_valid(project))
                 self.assertNotEqual(self.run_codec(project).returncode, 0)
 
@@ -131,7 +156,7 @@ class ProjectFormatTests(unittest.TestCase):
             (repeated_item, "Missing or duplicated activity"),
         ]:
             with self.subTest(project=project):
-                VALIDATOR.validate(project)
+                (V1_VALIDATOR if project["version"] == 1 else VALIDATOR).validate(project)
                 result = self.run_codec(project)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)

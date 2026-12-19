@@ -9,81 +9,86 @@
 <body>
   <header>
     <h1>Schedule Creator tutorial</h1>
-    <a class="button" href="../index.html">Back to schedule</a>
+    <a class="button" href="../index.html">Back to Creator</a>
   </header>
 
   <main class="tutorial">
     <section>
-      <h2>Set up the competition</h2>
-      <p>
-        Enter the competition name and start date. Use <strong>+ Add day</strong> for each
-        additional day. The dates are consecutive, and each day has its own editable name and start time.
-        The editor schedules activities on one stage.
-      </p>
-    </section>
-
-    <section>
-      <h2>Add rounds and breaks</h2>
-      <p>
-        Select each event and use its <strong>+</strong> and <strong>−</strong> buttons to set its
-        number of rounds. Enter the total time for each round in minutes. The last round is shown
-        as <strong>Final</strong>.
-      </p>
-      <p>
-        Use <strong>+ Lunch</strong>, <strong>+ Tutorial</strong>, or <strong>+ Activity</strong>
-        to add breaks, registration, and other activities. Edit the name and duration in
-        <strong>Other activities</strong>. Duplicate a break with the <strong>+</strong> beside it
-        if you need it again on another day.
-      </p>
-    </section>
-
-    <section>
-      <h2>Build the timetable</h2>
+      <h2>Basic info</h2>
       <ol>
-        <li>
-          Drag activities from <strong>Unscheduled</strong> into a day. You can also choose a
-          day under <strong>Place new rounds on</strong> and use the <strong>+</strong> on an
-          activity or <strong>Place all unassigned</strong>.
-        </li>
-        <li>
-          Drag a tile to move it to another slot or day. The app keeps each event's scheduled
-          rounds in round order across the slots you choose. Drag a tile back to
-          <strong>Unscheduled</strong> or use the <strong>×</strong> on the tile to take it off the timetable.
-        </li>
-        <li>
-          Edit a start time or duration to shift the activities that follow. Add a custom break
-          to leave a gap. Use <strong>Timeline zoom</strong> to make short tiles easier to see,
-          and hover over any tile for its exact times. Use <strong>Undo</strong> to reverse
-          your last edit.
-        </li>
+        <li>Enter the competition name, start date and <strong>number of days</strong>.</li>
+        <li>Enter <strong>Total competitors</strong> if you want automatic first-round competitor estimates.</li>
+        <li>Optionally, set <strong>Maximum competitors per group</strong>. The planner uses this limit
+          to calculate the number of groups for each round.</li>
+        <li>Select at least one event. If 3x3x3 Cube is not selected, the planner won’t fill in first-round competitor counts automatically. </li>
       </ol>
-    </section>
 
-    <section>
-      <h2>Try a one-day example</h2>
+      <br>
+      <h3>Add breaks and other activities</h3>
       <p>
-        Set Day 1 to 09:00 and give 3×3×3 Cube two rounds. Set Round 1 to 40 minutes,
-        Lunch to 60 minutes and the Final to 25 minutes. Place them in this order.
+        New projects include one 60-minute lunch per day,
+        a 20-minute Tutorial for new competitors and a 20-minute Winners ceremony.
       </p>
-      <table class="example">
-        <thead>
-          <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Activity</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>09:00</td><td>09:40</td><td>3×3×3 Cube Round 1</td></tr>
-          <tr><td>09:40</td><td>10:40</td><td>Lunch</td></tr>
-          <tr><td>10:40</td><td>11:05</td><td>3×3×3 Cube Final</td></tr>
-        </tbody>
-      </table>
-      <p>Change Lunch to 45 minutes and the Final will move to 10:25.</p>
+      <p>
+        If you wish to add other activities, click <strong>+ Activity</strong>, enter a name and a duration in minutes for each item.
+        Use <strong>Duplicate</strong> to repeat an activity
+        or <strong>&times;</strong> to remove an item.
+      </p>
     </section>
 
     <section>
+      <br>
+      <br>
+      <h2>Plan rounds</h2>
+      <p><strong>Plan rounds</strong> becomes available once the competition details and all listed
+        activities are complete and you have selected an event.</p>
+      <p>Choose the number of rounds for each event. You can enter round durations directly or use the following settings to estimate them.</p>
+      <ul>
+        <li><strong>Number of rounds:</strong> use <strong>+</strong> and <strong>&minus;</strong> to choose one to four rounds per event.</li>
+        <li><strong>Minutes per group:</strong> how many minutes you expect a single group of this event to take. This field is prepopulated with an estimate, but it can be set manually.</li>
+        <li><strong>Competitor count for the first round</strong> is set automatically if you include 3&times;3&times;3 Cube (based on total competitor count and average registration shares at Slovenian competitions in 2025 and 2026). Otherwise, you can enter the expected count manually.
+          <br>The default values can be overridden. To reset back to default, click the <strong>A</strong> button.
+      </li>
+        <li><strong>Competitor counts for subsequent rounds</strong> can be entered manually. If there are at least three rounds and the first and second rounds are dual rounds, click the <strong>Dual</strong> button.</li>
+      </ul>
+
+      <p>Each round has additional settings that are determined automatically, but can be overridden:</p>
+      <ul>
+        <li><strong>Number of groups for that round</strong> is set based on the maximum number of competitors per group.</li>
+        <li><strong>Round duration</strong> is set based on the number of groups and expected duration of a group for that event. The values are always rounded to 5 minutes.</li>
+      </ul>
+      <p>You can always press the <strong>A</strong> button to reset a field back to the default value (where available).</p>
+
+      <br>
+      <h3>Some events require special attention</h3>
+      <p>
+        For <strong>4×4×4 Blindfolded and 5×5×5 Blindfolded</strong>, you must enter the expected minutes per group manually, as these depend heavily on the chosen time limits. The number of groups defaults to one, but can be overridden.
+      </p>
+      <p>
+        For <strong>Multi-Blind</strong>, choose one to three attempts per round. Each attempt can be separately placed on the schedule. 
+      </p>
+      <p>For <strong>Fewest Moves</strong>, choose the round format (Best of 1 or Mean of 3). If Mean of 3 is chosen, each attempt can be separately placed on the schedule. 
+      </p>
+    </section>
+
+    <section>
+      <br>
+      <br>
+      <h2>Arrange schedule</h2>
+      <p>You can proceed once every round has a valid duration. If you import an older schedule with round durations, you can leave the per-round competitor and group counts blank.</p>
+      <p>First, set the <strong>Start time</strong> for each day. From that time on, the activities in the schedule will be placed one after another.</p>
+      <p>From here on, it should be pretty self-explanatory. You can drag and drop rounds and other activities from the <strong>Unscheduled activities</strong> section to the schedule section. You can also drag and drop already placed activities to rearrange them.</p>
+      <p>You can return to <strong>Plan rounds</strong> to change round durations or <strong>Basic info</strong> to edit other activities.</p>          
+    </section>
+
+    <section>
+      <br>
+      <br>
       <h2>Save or share</h2>
       <p>
-        The app automatically saves edits in this browser when browser storage is available.
-        Use <strong>Save project</strong> to download an editable JSON backup, including unscheduled
-        activities. Use <strong>Open project</strong> to load a backup on this device or another.
+        The app automatically saves edits in this browser when browser storage is available.</p>
+      <p>
+        Open the <strong>Project</strong> menu and choose <strong>Save project</strong> to download an editable JSON backup. Use <strong>Open project</strong> to load a backup on this device or another.
       </p>
       <p>
         Use <strong>Export timetable</strong> for a shareable HTML file, or
