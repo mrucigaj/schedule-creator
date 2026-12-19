@@ -53,7 +53,7 @@ function normalizeRoundOrder() {
     }
 
     const rounds = slots.map(slot => byActivityId.get(slot.id));
-    rounds.sort((a, b) => a.round - b.round);
+    rounds.sort((a, b) => a.round - b.round || a.attempt - b.attempt);
     slots.forEach(({ day, index }, slotIndex) => {
       day.items[index] = rounds[slotIndex].id;
     });
@@ -155,6 +155,17 @@ function insertionIndex(dayBody, clientY) {
   return day.items.length;
 }
 
+function attemptSelector(event, key, label) {
+  const count = state.plan.attempts[key] ?? 1;
+  const formats = event === '333fm'
+    ? [[1, 'Best of 1'], [3, 'Mean of 3']]
+    : [[1, '1'], [2, '2'], [3, '3']];
+  return `<select data-attempts="${key}" aria-label="${label} attempts">
+    ${formats.map(([n, text]) =>
+      `<option value="${n}" ${n === count ? 'selected' : ''}>${text}</option>`).join('')}
+  </select>`;
+}
+
 function renderEventPicker() {
   byId('event-picker').innerHTML = EVENTS.map(([id, name]) => `
     <label><input type="checkbox" data-event="${id}" ${state.events[id]?.length ? 'checked' : ''}>
@@ -167,16 +178,17 @@ function renderEvent([id, name]) {
   const durations = state.events[id];
   const count = durations.length;
   const collapsed = collapsedEvents.has(id);
+  const attempts = usesAttempts(id);
   return `
     <div class="event">
       <div class="event-head">
         <button class="event-toggle" data-toggle-event="${id}" aria-expanded="${!collapsed}"
           aria-controls="grid-${id}">${name}</button>
         <span class="event-total" id="total-${id}" ${collapsed ? '' : 'hidden'}></span>
-        <label class="group-time" id="minutes-${id}" ${collapsed ? 'hidden' : ''}>Minutes per group:
+        ${attempts ? '' : `<label class="group-time" id="minutes-${id}" ${collapsed ? 'hidden' : ''}>Minutes per group:
           <input type="number" min="1" max="1440" data-minutes="${id}"
             placeholder="Enter">
-        </label>
+        </label>`}
         <div class="round-count" id="controls-${id}" ${collapsed ? 'hidden' : ''}>
           <small>Rounds:</small>
           <button class="small" data-round-minus="${id}" aria-label="Remove a round from ${name}" ${count === 1 ? 'disabled' : ''}>-</button>
@@ -187,7 +199,8 @@ function renderEvent([id, name]) {
       <div class="round-grid" id="grid-${id}" ${collapsed ? 'hidden' : ''}>
         <div class="round-line round-heading">
           <span>Round</span><span>Competitors</span>
-          <span>Groups</span><span>Round (min)</span>
+          <span>${id === '333fm' ? 'Format' : attempts ? 'Attempts' : 'Groups'}</span>
+          <span>${attempts ? 'Min per attempt' : 'Round (min)'}</span>
         </div>
         ${durations.map((_, index) => {
           const key = roundId(id, index + 1);
@@ -202,8 +215,9 @@ function renderEvent([id, name]) {
                 index === 1 && count > 2 ? reset('count', 'Dual: match Round 1', 'Dual') : ''}
             </div>
             <div class="round-field">
+              ${attempts ? attemptSelector(id, key, name + ' ' + label) : `
               <input type="number" min="1" id="groups-${key}" data-field="groups" aria-label="${name} ${label} groups">
-              ${reset('groups', 'Use automatic groups')}
+              ${reset('groups', 'Use automatic groups')}`}
             </div>
             <div class="round-field">
               <input type="number" min="1" max="1440" step="5" aria-label="${name} ${label} minutes"
@@ -273,14 +287,13 @@ function roundWarnings() {
   const warnings = [];
   const positions = new Map(state.days.flatMap(day => day.items).map((id, index) => [id, index]));
 
-  for (const [event, name] of EVENTS) {
-    const count = state.events[event]?.length || 0;
-    for (let round = 1; round < count; round++) {
-      const previous = positions.get(roundId(event, round));
-      const next = positions.get(roundId(event, round + 1));
-      if (next !== undefined && (previous === undefined || previous > next)) {
-        warnings.push(`${name}: round ${round + 1} is scheduled before round ${round}, or round ${round} is unassigned.`);
-      }
+  const rounds = activities(state).filter(item => item.event);
+  for (let i = 1; i < rounds.length; i++) {
+    const current = rounds[i];
+    const previous = rounds[i - 1];
+    if (previous.event !== current.event || !positions.has(current.id)) continue;
+    if (!positions.has(previous.id) || positions.get(previous.id) > positions.get(current.id)) {
+      warnings.push(`${current.name} needs ${previous.roundName} scheduled before it.`);
     }
   }
   return warnings;
@@ -302,7 +315,7 @@ function renderCard(activity, dayId, index, start, end, rangeStart) {
       style="--color:${activity.color};top:${(start - rangeStart) * zoom}px;height:${height}px">
       <div class="print-time">${timeRange}</div>
       <div class="card-title">${escapeHtml(activity.eventName || activity.name)}</div>
-      <div class="card-round">${escapeHtml(activity.roundName || '')}</div>
+      <div class="card-round">${escapeHtml(activity.attempts > 1 ? 'R' + activity.round + ' / A' + activity.attempt : activity.roundName || '')}</div>
       <div class="card-actions">
         <button class="small" data-unplace="${activity.id}" aria-label="Unschedule ${escapeHtml(activity.name)}" title="Unschedule">&times;</button>
         <span class="duration">${activity.duration}m</span>
@@ -385,10 +398,10 @@ function refreshPlan(project = state, editing = null) {
   let incomplete = 0;
   for (const [event, durations] of Object.entries(project.events)) {
     const before = incomplete;
-    const minutes = byId('minutes-' + event).querySelector('input');
+    const minutes = byId('minutes-' + event)?.querySelector('input');
     const perGroup = plan.minutes[event] ?? groupMinutes[event];
-    if (minutes !== editing) minutes.value = perGroup ?? '';
-    minutes.setAttribute('aria-invalid', String(!perGroup));
+    if (minutes && minutes !== editing) minutes.value = perGroup ?? '';
+    minutes?.setAttribute('aria-invalid', String(!perGroup));
     durations.forEach((value, index) => {
       const key = roundId(event, index + 1);
       const { targets, count, groups, duration } = estimate(project, event, index);
@@ -400,7 +413,7 @@ function refreshPlan(project = state, editing = null) {
       const manual = plan.manual.includes(key);
       const ready = validDuration(duration);
       const groupInput = byId('groups-' + key);
-      if (groupInput !== editing) groupInput.value = groups ?? '';
+      if (groupInput && groupInput !== editing) groupInput.value = groups ?? '';
       input.title = tooMany ? 'Check competitor count' : '';
       const time = byId('time-' + key);
       if (time !== editing) time.value = manual || ready ? value : '';
@@ -418,15 +431,16 @@ function refreshPlan(project = state, editing = null) {
       }
       const missing = !ready && !manual;
       input.setAttribute('aria-invalid', String(Boolean(tooMany || !count)));
-      groupInput.setAttribute('aria-invalid', String(!groups));
+      groupInput?.setAttribute('aria-invalid', String(!groups));
       time.title = missing && duration !== null ? 'Exceeds 24 hours' : '';
       time.setAttribute('aria-invalid', String(missing));
-      if (!perGroup || !count || !groups || missing || tooMany) incomplete++;
+      if ((!usesAttempts(event) && (!perGroup || !groups)) || !count || missing || tooMany) incomplete++;
     });
     const summary = byId('total-' + event);
     const review = incomplete - before;
     summary.classList.toggle('needs-review', review > 0);
-    const length = durationTime(durations.reduce((sum, n) => sum + n, 0)).replace(/^0/, '');
+    const length = durationTime(durations.reduce((sum, n, i) =>
+      sum + n * (plan.attempts[roundId(event, i + 1)] ?? 1), 0)).replace(/^0/, '');
     summary.textContent = durations.length + (durations.length === 1 ? ' round' : ' rounds') +
       ' / ' + (review ? review + ' to review' : length);
   }
@@ -555,6 +569,10 @@ document.addEventListener('change', event => {
   const input = event.target;
   const { dataset, value } = input;
 
+  if (dataset.attempts) {
+    change(() => { state.plan.attempts[dataset.attempts] = Number(value); });
+    return;
+  }
   if (dataset.field || dataset.minutes || ['total', 'capacity'].includes(input.id)) {
     const n = Number(value);
     const optional = dataset.field || dataset.minutes || ['total', 'capacity'].includes(input.id);
@@ -703,7 +721,10 @@ document.addEventListener('click', event => {
     else collapsedEvents.delete(id);
     button.setAttribute('aria-expanded', String(!collapsed));
     byId('total-' + id).hidden = !collapsed;
-    for (const prefix of ['minutes-', 'controls-', 'grid-']) byId(prefix + id).hidden = collapsed;
+    for (const prefix of ['minutes-', 'controls-', 'grid-']) {
+      const section = byId(prefix + id);
+      if (section) section.hidden = collapsed;
+    }
   } else if (data.duplicateExtra) {
     const source = state.extras.find(extra => extra.id === data.duplicateExtra);
     if (source && state.extras.length < MAX_EXTRAS) {

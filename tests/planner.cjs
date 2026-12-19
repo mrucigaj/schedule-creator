@@ -132,15 +132,17 @@ assert.equal(sample.events['333'][0], 140);
 editRound('groups', null);
 assert.equal(sample.events['333'][0], 60);
 
-// Variable-length events have no default but use the supplied minutes per group.
-for (const event of ['444bf', '555bf', '333mbf', '333fm']) {
+// Large blindfolded events default to one group regardless of capacity.
+for (const event of ['444bf', '555bf']) {
   const draft = planner.newProject();
   planner.recalculate(draft);
   draft.plan.capacity = 16;
   draft.events[event] = [30, 30];
   planner.setRoundValue(draft, event, 0, 'count', 18);
   planner.recalculate(draft);
-  assert.equal(planner.estimate(draft, event, 0).groups, 2);
+  assert.equal(planner.estimate(draft, event, 0).groups, 1);
+  assert.equal(planner.estimate(draft, event, 1).groups, 1);
+  planner.setRoundValue(draft, event, 0, 'groups', 2);
   assert.equal(planner.estimate(draft, event, 0).duration, null);
   draft.plan.minutes[event] = 42;
   planner.recalculate(draft);
@@ -159,4 +161,41 @@ for (const event of ['444bf', '555bf', '333mbf', '333fm']) {
   assert.equal(saved.events[event][0], 125);
   delete saved.plan.minutes[event];
   assert.equal(planner.estimate(saved, event, 0).duration, null);
+}
+
+for (const event of ['333fm', '333mbf']) {
+  const draft = planner.newProject();
+  planner.recalculate(draft);
+  draft.events = { '333': [30], [event]: [30, 30] };
+  draft.plan.total = 100;
+  draft.plan.capacity = 16;
+  const key = event + '-r1';
+  const estimate = planner.estimate(draft, event, 0);
+  assert.equal(estimate.count, event === '333fm' ? 10 : 14);
+  assert.equal(estimate.groups, undefined);
+  assert.equal(estimate.duration, 75);
+  planner.recalculate(draft);
+  assert.equal(draft.events[event][0], 75);
+  if (event === '333mbf') planner.setRoundValue(draft, event, 0, 'duration', 90);
+  draft.plan.attempts[key] = 3;
+  planner.recalculate(draft);
+  const items = planner.activities(draft).filter(item => item.event === event);
+  assert.equal(items.length, 4);
+  assert.equal(items[0].id, key);
+  assert(items.slice(0, 3).every(item => item.duration === (event === '333fm' ? 75 : 90)));
+  draft.days[0].items = [key];
+  draft.days.push(planner.newDay(2));
+  draft.days[1].items = [key + '-a2', key + '-a3'];
+  const saved = planner.parseProject(planner.serializeProject(draft));
+  assert.equal(saved.plan.attempts[key], 3);
+  assert.equal(saved.days[1].items[1], key + '-a3');
+  saved.plan.attempts[key] = 1;
+  assert.throws(() => planner.parseProject(JSON.stringify(saved)));
+  saved.days[1].items = [];
+  saved.plan.attempts[key] = event === '333fm' ? 2 : 4;
+  assert.throws(() => planner.parseProject(JSON.stringify(saved)));
+  draft.events[event].pop();
+  draft.plan.attempts[event + '-r2'] = 3;
+  planner.recalculate(draft);
+  assert.equal(draft.plan.attempts[event + '-r2'], undefined);
 }

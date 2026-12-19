@@ -19,6 +19,8 @@ const participation = {
   '444bf': 0.10633484162895929,
   '555bf': 0.0767219708396179,
   '333mbf': 0.14132730015082956,
+  // Planning assumptions for events without survey estimates.
+  '333fm': 0.1,
   'fto': 0.5,
 };
 
@@ -28,15 +30,24 @@ const groupMinutes = {
   pyram: 17, skewb: 17, sq1: 20, fto: 22,
 };
 
+function usesAttempts(event) {
+  return event === '333fm' || event === '333mbf';
+}
+
+function defaultsToOneGroup(event) {
+  return event === '444bf' || event === '555bf';
+}
+
 function ensurePlan(project) {
   if (project.plan) {
+    project.plan.attempts ??= {};
     project.plan.dual ??= [];
     project.plan.groups ??= {};
     return;
   }
   // Preserve all durations in files saved before planning was available.
   const manual = activities(project).filter(item => item.event).map(item => item.id);
-  project.plan = { total: null, capacity: null, counts: {}, groups: {}, minutes: {}, dual: [], manual };
+  project.plan = { total: null, capacity: null, attempts: {}, counts: {}, groups: {}, minutes: {}, dual: [], manual };
 }
 
 function setEventSelected(project, event, selected) {
@@ -59,7 +70,12 @@ function estimate(project, event, index) {
   const canDual = index === 1 && project.events[event].length > 2;
   const dualCount = canDual ? estimate(project, event, 0).count : null;
   const count = canDual && project.plan.dual.includes(event) ? dualCount : counts[id] ?? automatic;
-  const automaticGroups = count && capacity ? Math.ceil(count / capacity) : null;
+  if (usesAttempts(event)) {
+    const duration = 75;
+    return { automatic, count, duration, targets: { count: automatic ?? dualCount, duration } };
+  }
+  const automaticGroups = defaultsToOneGroup(event) ? 1 :
+    count && capacity ? Math.ceil(count / capacity) : null;
   const groups = project.plan.groups[id] ?? automaticGroups;
   const perGroup = minutes[event] ?? groupMinutes[event] ?? null;
   const duration = groups && perGroup ? Math.max(5, Math.round(groups * perGroup / 5) * 5) : null;
@@ -107,12 +123,12 @@ function recalculate(project) {
       if (!project.events[event] || manual.includes(id)) return;
       const { duration, perGroup } = estimate(project, event, index);
       // Keep the numeric project slot while minutes per group is blank.
-      if (perGroup === null) return;
+      if (duration === null && !perGroup) return;
       durations[index] = validDuration(duration) ? duration : Math.max(5, Math.round(perGroup / 5) * 5);
     });
   }
   project.plan.manual = manual.filter(id => retained.has(id));
-  for (const overrides of [counts, project.plan.groups]) {
+  for (const overrides of [counts, project.plan.groups, project.plan.attempts]) {
     for (const id of Object.keys(overrides)) {
       if (!retained.has(id)) delete overrides[id];
     }

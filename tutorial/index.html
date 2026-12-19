@@ -14,148 +14,81 @@
 
   <main class="tutorial">
     <section>
-      <h2>1. Basic info</h2>
+      <h2>Basic info</h2>
       <ol>
-        <li>Enter the competition name, start date and <strong>Number of days</strong>.
-          The planner fills in consecutive dates from the start date.</li>
-        <li>Under <strong>Total competitors</strong>, enter how many people you expect to attend.
-          Count each person once, even if they enter several events.</li>
+        <li>Enter the competition name, start date and <strong>number of days</strong>.</li>
+        <li>Under <strong>Total competitors</strong>, enter how many people you expect to attend.</li>
         <li>Set <strong>Maximum competitors per group</strong>. The planner uses this limit
           to calculate the number of groups for each round.</li>
-        <li>Select at least one event. The list runs down each column.
-          Uncheck an event to set it aside. Select it again to restore its round settings.
-          If any rounds are on the timetable, you’ll be asked to confirm their removal.
-          You’ll need to place them again if you reselect the event.</li>
+        <li>Select at least one event. If 3x3x3 Cube is not selected, the planner won’t fill in first-round competitor counts automatically. </li>
       </ol>
 
+      <br>
       <h3>Add breaks and other activities</h3>
       <p>
         New projects include one 60-minute lunch per day,
-        a 30-minute Tutorial for new competitors and a 30-minute Winners ceremony.
-        Place each lunch on its day in step 3. Reducing the day count removes extra automatic lunches
-        and returns other activities from removed days to Unscheduled.
+        a 20-minute Tutorial for new competitors and a 20-minute Winners ceremony.
       </p>
       <p>
-        Under <strong>Other activities</strong>, enter a name and a duration in minutes for each item.
-        Use <strong>Duplicate</strong> to repeat an activity, <strong>+ Activity</strong> to add a break
-        or <strong>&times;</strong> to remove an item. Hover over or focus a <strong>?</strong> for help.
+        If you wish to add other activities, click <strong>+ Activity</strong>, enter a name and a duration in minutes for each item.
+        Use <strong>Duplicate</strong> to repeat an activity
+        or <strong>&times;</strong> to remove an item.
       </p>
+    </section>
+
+    <section>
+      <br>
+      <br>
+      <h2>Plan rounds</h2>
       <p><strong>Plan rounds</strong> becomes available once the competition details and all listed
-        activities are complete and you have selected an event. If you leave out
-        <strong>3&times;3&times;3 Cube</strong>, a warning in step 2 reminds you to enter
-        first-round competitor counts manually. You can continue without adding the event.</p>
-    </section>
+        activities are complete and you have selected an event.</p>
+      <p>In this stage you set the number of rounds for each event, determine competitor counts and round durations. For each event you must set:</p>
+      <ul>
+        <li><strong>Number of rounds:</strong> use <strong>+</strong> and <strong>&minus;</strong> to choose one to four rounds per event.</li>
+        <li><strong>Minutes per group:</strong> how many minutes you expect a single group of this event to take. This field is prepopulated with an estimate, but it can be set manually.</li>
+        <li><strong>Competitor count for the first round</strong> is set automatically if you include 3&times;3&times;3 Cube (based on total competitor count and average registration shares at Slovenian competitions in 2025 and 2026). If not, you must set the expected number of competitors in that event manually.
+          <br>The default values can be overridden. To reset back to default, click the <strong>A</strong> button.
+      </li>
+        <li><strong>Competitor count for subsequent rounds</strong> must be set manually. If there are at least three rounds and the first and second rounds are dual rounds, click the <strong>Dual</strong> button.</li>
+      </ul>
 
-    <section>
-      <h2>2. Plan rounds</h2>
-      <p>Use <strong>+</strong> and <strong>&minus;</strong> to choose one to four rounds per event.
-        The last round is called <strong>Final</strong>, even when it is the only round.</p>
-      <p>Click an event name to collapse or expand its rounds. Amber outlines mark fields to review.
-        Collapsed events show their round count and total time or how many rounds need attention.</p>
-      <h3>Set competitor counts</h3>
-      <p>
-        If you include <strong>3&times;3&times;3 Cube</strong>, the planner estimates first-round counts
-        from total attendance and average registration shares at nine Slovenian competitions in
-        2025&ndash;26. Each event uses only competitions that offered it.
-        Face Turning Octahedron (FTO) uses half the total attendance instead.
-        Always enter the first-round count for Fewest Moves yourself.
-      </p>
-      <p>
-        Type directly into any field to override its value. Hover over <strong>A</strong> to see
-        the calculated value when available.
-        Select <strong>A</strong> to restore the automatic value. The button lights up blue
-        when the field follows the calculation, including when you type the calculated value yourself.
-        You can still calculate round times automatically with a manual competitor count.
-      </p>
-      <p>
-        For each later round, enter how many competitors will advance. If everyone competes
-        twice before the first elimination, select <strong>Dual</strong> beside Round 2.
-        Its count will follow Round 1 whenever you change it. Enter a different count to stop following Round 1.
-        Enter the same count to link the rounds again. Dual is available only when Round 2 is not the final.
-      </p>
+      <p>Each round has additional settings that are determined automatically, but can be overridden:</p>
+      <ul>
+        <li><strong>Number of groups for that round</strong> is set based on the maximum number of competitors per group.</li>
+        <li><strong>Round duration</strong> is set based on the number of groups and expected duration of a group for that event. The values are always rounded to 5 minutes.</li>
+      </ul>
+      <p>You can always press the <strong>A</strong> button to reset a field back to the default value (where available).</p>
 
-      <h3>Review round times</h3>
+      <br>
+      <h3>Some events require special attention</h3>
       <p>
-        For <strong>4&times;4&times;4 Blindfolded</strong>, <strong>5&times;5&times;5 Blindfolded</strong>,
-        <strong>3&times;3&times;3 Multi-Blind</strong> and <strong>3&times;3&times;3 Fewest Moves</strong>,
-        <strong>Minutes per group</strong> starts blank. Enter it once per event to calculate
-        all its round times. You can still override individual rounds.
+        For <strong>4×4×4 Blindfolded and 5×5×5 Blindfolded</strong>, you must enter the expected minutes per group manually, as these depend heavily on the chosen time limits. The number of groups defaults to one, but can be overridden.
       </p>
       <p>
-        For other events, you can adjust the suggested <strong>Minutes per group</strong>. The planner rounds the number of groups
-        up, multiplies by the minutes per group, then rounds the result to the nearest five minutes.
-        For example, 31 competitors with a limit of 16 need two groups. At 22 minutes per group,
-        the planner rounds 44 minutes to <strong>45 minutes</strong>.
+        For <strong>Multi-Blind</strong>, choose one to three attempts per round. Each attempt can be separately placed on the schedule. 
       </p>
-      <p>
-        Enter a different number of <strong>Groups</strong> to update the automatic round time.
-        You can also edit <strong>Round (min)</strong> independently. Each field has its own
-        <strong>A</strong> button.
-      </p>
-
-      <p>
-        <strong>Arrange schedule</strong> stays disabled until every round has a valid competitor
-        count, group count and duration. A manual duration still requires both counts.
-        If you see <strong>to review</strong>, check the highlighted fields. First-round counts
-        cannot exceed total attendance, and later rounds cannot exceed the preceding round.
-        The planned time includes all rounds and other activities.
+      <p>For <strong>Fewest Moves</strong>, choose the round format (Best of 1 or Mean of 3). If Mean of 3 is chosen, each attempt can be separately placed on the schedule. 
       </p>
     </section>
 
     <section>
-      <h2>3. Arrange schedule</h2>
-      <p>Change the day count in <strong>Basic info</strong>. Dates are consecutive.
-        Set each day's name and start time. All days share the same time scale and use a single stage.</p>
-      <ol>
-        <li>
-          In <strong>Unscheduled</strong>, find the bold event name and drag an individual round
-          into a day. Breaks and ceremonies appear under <strong>Other activities</strong>.
-          Drop between two rounds to insert an activity and shift later activities forward.
-        </li>
-        <li>
-          Drag a tile to move it to another slot or day. The app keeps each event's scheduled
-          rounds in round order across the slots you choose. Drag a tile back to
-          <strong>Unscheduled</strong> or use the <strong>×</strong> on the tile to take it off the timetable.
-        </li>
-        <li>
-          Return to <strong>Plan rounds</strong> to change round durations or <strong>Basic info</strong> to edit other activities. Later activities shift automatically. Add a custom break
-          to leave a gap. Use <strong>Timeline zoom</strong> to make short tiles easier to see,
-          and hover over any tile for its exact times. Use the <strong>Undo</strong> arrow to reverse
-          your last edit.
-        </li>
-      </ol>
+      <br>
+      <br>
+      <h2>Arrange schedule</h2>
+      <p>You can proceed to this stage once all required fields are filled in and competitor counts are valid. Fields requiring your attention are highlighted in orange.</p>
+      <p>First, set the <strong>Start time</strong> for each day. From that time on, the activities in the schedule will be placed one after another.</p>
+      <p>From here on, it should be pretty self-explanatory. You can drag and drop rounds and other activities from the <strong>Unscheduled activities</strong> section to the schedule section. You can also drag and drop already placed activities to rearrange them.</p>
+      <p>You can return to <strong>Plan rounds</strong> to change round durations or <strong>Basic info</strong> to edit other activities.</p>          
     </section>
 
     <section>
-      <h2>Try a one-day example</h2>
-      <p>
-        In <strong>Basic info</strong>, enter a competition name and start date, set one day,
-        and enter 32 competitors and a group limit of 16.
-        Select 3&times;3&times;3 Cube, remove the tutorial and ceremony and keep Lunch at 60 minutes.
-        In <strong>Plan rounds</strong>, add a second round and enter 12 competitors for the final.
-        Leave the A buttons highlighted and keep the default 20 minutes per group.
-        In <strong>Arrange schedule</strong>, start Day 1 at 09:00 and
-        place the three activities in this order.
-      </p>
-      <table class="example">
-        <thead>
-          <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Activity</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>09:00</td><td>09:40</td><td>3×3×3 Cube Round 1</td></tr>
-          <tr><td>09:40</td><td>10:40</td><td>Lunch</td></tr>
-          <tr><td>10:40</td><td>11:00</td><td>3×3×3 Cube Final</td></tr>
-        </tbody>
-      </table>
-      <p>Change Lunch to 45 minutes and the Final will move to 10:25.</p>
-    </section>
-
-    <section>
+      <br>
+      <br>
       <h2>Save or share</h2>
       <p>
-        The app automatically saves edits in this browser when browser storage is available.
-        Open the <strong>Project</strong> menu and choose <strong>Save project</strong> to download an editable JSON backup, including unscheduled
-        activities. Use <strong>Open project</strong> to load a backup on this device or another.
+        The app automatically saves edits in this browser when browser storage is available.</p>
+      <p>
+        Open the <strong>Project</strong> menu and choose <strong>Save project</strong> to download an editable JSON backup. Use <strong>Open project</strong> to load a backup on this device or another.
       </p>
       <p>
         Use <strong>Export timetable</strong> for a shareable HTML file, or

@@ -50,8 +50,8 @@ const ScheduleProject = (() => {
       startDate: '',
       events: {},
       extras: [
-        { id: newId(), name: 'Tutorial for new competitors', duration: 30 },
-        { id: newId(), name: 'Winners ceremony', duration: 30 },
+        { id: newId(), name: 'Tutorial for new competitors', duration: 20 },
+        { id: newId(), name: 'Winners ceremony', duration: 20 },
         newLunch(),
       ],
       days: [newDay(1)],
@@ -66,22 +66,28 @@ const ScheduleProject = (() => {
     return index === count - 1 ? 'Final' : 'Round ' + (index + 1);
   }
 
+  function attemptId(id, attempt) {
+    return attempt === 1 ? id : id + '-a' + attempt;
+  }
+
   function activities(project) {
     const rounds = EVENTS.flatMap(([event, eventName]) => {
       const durations = project.events[event] || [];
-      return durations.map((duration, index) => {
+      return durations.flatMap((duration, index) => {
         const round = index + 1;
-        const roundName = roundLabel(index, durations.length);
-        return {
-          id: roundId(event, round),
-          event,
-          round,
-          eventName,
-          roundName,
-          name: eventName + ' · ' + roundName,
-          duration,
-          color: ROUND_COLOR,
-        };
+        const id = roundId(event, round);
+        const attempts = project.plan?.attempts?.[id] ?? 1;
+        return Array.from({ length: attempts }, (_, i) => {
+          const attempt = i + 1;
+          const label = roundLabel(index, durations.length);
+          const roundName = attempts === 1 ? label : label + ' / Attempt ' + attempt;
+          return {
+            id: attemptId(id, attempt), event, round, attempt, attempts, eventName, roundName,
+            name: eventName + ' \u00b7 ' + roundName,
+            duration,
+            color: ROUND_COLOR,
+          };
+        });
       });
     });
     const extras = project.extras.map(activity => ({ ...activity, color: ACTIVITY_COLOR }));
@@ -179,6 +185,18 @@ const ScheduleProject = (() => {
     }
 
     if (project.plan !== undefined) {
+      const attempts = project.plan?.attempts ?? {};
+      if (project.plan?.attempts === null || typeof attempts !== 'object' || Array.isArray(attempts)) {
+        throw new Error('Invalid attempt settings.');
+      }
+      for (const [id, count] of Object.entries(attempts)) {
+        const event = id.split('-')[0];
+        const allowed = event === '333fm' ? [1, 3] : event === '333mbf' ? [1, 2, 3] : [];
+        if (!roundIds.has(id) || !allowed.includes(count)) throw new Error('Invalid attempt count.');
+        if (events[event]) {
+          for (let n = 2; n <= count; n++) activityIds.add(attemptId(id, n));
+        }
+      }
       const positive = n => Number.isSafeInteger(n) && n > 0;
       const record = value => value && typeof value === 'object' && !Array.isArray(value);
       const { total, capacity, minutes, counts, groups = {}, manual, dual = [] } = project.plan || {};
