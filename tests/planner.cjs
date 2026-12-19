@@ -8,13 +8,15 @@ const planner = vm.runInNewContext([
   source('assets/project.js'),
   'const { activities, roundId, validDuration } = ScheduleProject;',
   source('assets/planner.js'),
-  '({ ...ScheduleProject, estimate, recalculate, setEventSelected })',
+  '({ ...ScheduleProject, estimate, recalculate, setEventSelected, setRoundValue })',
 ].join('\n'));
 
 const project = planner.newProject();
 project.events = { '222': [45] };
 planner.recalculate(project);
 const plan = project.plan;
+assert.equal(planner.parseProject(planner.serializeProject(project)).plan.capacity, null);
+plan.capacity = 16;
 plan.total = 100;
 assert.equal(planner.estimate(project, '222', 0).count, null);
 project.events['333'] = [30, 30];
@@ -79,3 +81,82 @@ assert.equal(planner.estimate(reopened, '333', 1).count, 60);
 assert.equal(reopened.plan.counts['333-r2'], 32);
 assert.equal(reopened.plan.minutes['333'], 17);
 assert.equal(reopened.events['333'][2], 35);
+
+// Group overrides drive automatic durations independently of fixed times.
+reopened.plan.groups['333-r3'] = 3;
+reopened.plan.groups['333-r1'] = 5;
+planner.recalculate(reopened);
+assert.equal(reopened.events['333'][2], 35);
+assert.equal(reopened.events['333'][0], 85);
+assert.equal(planner.parseProject(planner.serializeProject(reopened)).plan.groups['333-r1'], 5);
+delete reopened.plan.groups['333-r1'];
+reopened.events['333'].pop();
+planner.recalculate(reopened);
+assert.equal(reopened.plan.groups['333-r3'], undefined);
+assert.equal(planner.estimate(reopened, '333', 0).groups, Math.ceil(60 / reopened.plan.capacity));
+
+// Both a reset click and an exact manual match restore tracking.
+const sample = planner.newProject();
+planner.recalculate(sample);
+sample.events = { '333': [30, 30, 30] };
+sample.plan.total = 100;
+sample.plan.capacity = 20;
+sample.plan.manual = [];
+function editRound(field, value, index = 0) {
+  planner.setRoundValue(sample, '333', index, field, value);
+  planner.recalculate(sample);
+}
+editRound('count', 70);
+editRound('groups', 6);
+assert.equal(sample.events['333'][0], 120);
+editRound('duration', 55);
+editRound('groups', 4);
+assert.equal(sample.plan.groups['333-r1'], undefined);
+assert.equal(sample.events['333'][0], 55);
+editRound('duration', 80);
+editRound('count', 98);
+assert.equal(sample.events['333'][0], 100);
+editRound('count', 98, 1);
+sample.plan.total = 60;
+planner.recalculate(sample);
+assert.equal(planner.estimate(sample, '333', 1).count, 59);
+assert.equal(sample.events['333'][0], 60);
+editRound('count', 12, 1);
+assert.equal(sample.plan.dual.length, 0);
+editRound('count', null, 1);
+assert.equal(planner.estimate(sample, '333', 1).count, 59);
+editRound('groups', 7);
+editRound('duration', 25);
+editRound('duration', null);
+assert.equal(sample.events['333'][0], 140);
+editRound('groups', null);
+assert.equal(sample.events['333'][0], 60);
+
+// Variable-length events have no default but use the supplied minutes per group.
+for (const event of ['444bf', '555bf', '333mbf', '333fm']) {
+  const draft = planner.newProject();
+  planner.recalculate(draft);
+  draft.plan.capacity = 16;
+  draft.events[event] = [30, 30];
+  planner.setRoundValue(draft, event, 0, 'count', 18);
+  planner.recalculate(draft);
+  assert.equal(planner.estimate(draft, event, 0).groups, 2);
+  assert.equal(planner.estimate(draft, event, 0).duration, null);
+  draft.plan.minutes[event] = 42;
+  planner.recalculate(draft);
+  assert.equal(draft.events[event][0], 85);
+  planner.setRoundValue(draft, event, 0, 'duration', 95);
+  planner.setRoundValue(draft, event, 0, 'groups', 3);
+  planner.recalculate(draft);
+  const saved = planner.parseProject(planner.serializeProject(draft));
+  planner.recalculate(saved);
+  assert.equal(saved.events[event][0], 95);
+  assert(saved.plan.manual.includes(event + '-r1'));
+  assert(!saved.plan.manual.includes(event + '-r2'));
+  planner.setRoundValue(saved, event, 0, 'duration', null);
+  assert(!saved.plan.manual.includes(event + '-r1'));
+  planner.recalculate(saved);
+  assert.equal(saved.events[event][0], 125);
+  delete saved.plan.minutes[event];
+  assert.equal(planner.estimate(saved, event, 0).duration, null);
+}

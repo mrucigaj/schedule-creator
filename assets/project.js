@@ -50,9 +50,9 @@ const ScheduleProject = (() => {
       startDate: '',
       events: {},
       extras: [
-        newLunch(),
         { id: newId(), name: 'Tutorial for new competitors', duration: 30 },
         { id: newId(), name: 'Winners ceremony', duration: 30 },
+        newLunch(),
       ],
       days: [newDay(1)],
     };
@@ -181,11 +181,11 @@ const ScheduleProject = (() => {
     if (project.plan !== undefined) {
       const positive = n => Number.isSafeInteger(n) && n > 0;
       const record = value => value && typeof value === 'object' && !Array.isArray(value);
-      const { total, capacity, minutes, counts, manual, dual = [] } = project.plan || {};
-      if (!record(project.plan) || !(total === null || positive(total)) || !positive(capacity) ||
-          !record(minutes) || !record(counts) || !Array.isArray(manual) ||
+      const { total, capacity, minutes, counts, groups = {}, manual, dual = [] } = project.plan || {};
+      if (!record(project.plan) || !(total === null || positive(total)) || !(capacity === null || positive(capacity)) ||
+          !record(minutes) || !record(counts) || !record(groups) || !Array.isArray(manual) ||
           !Object.entries(minutes).every(([id, n]) => EVENT_IDS.has(id) && validDuration(n)) ||
-          !Object.entries(counts).every(([id, n]) => roundIds.has(id) && positive(n)) ||
+          ![...Object.entries(counts), ...Object.entries(groups)].every(([id, n]) => roundIds.has(id) && positive(n)) ||
           !Array.isArray(dual) || !dual.every(id => EVENT_IDS.has(id) && allEvents[id]?.length > 2) ||
           !manual.every(id => roundIds.has(id))) {
         throw new Error('Invalid round planning settings.');

@@ -16,11 +16,13 @@
     <section>
       <h2>1. Basic info</h2>
       <ol>
-        <li>Enter the competition name and start date. For a multi-day competition, enter the first day only.</li>
+        <li>Enter the competition name, start date and <strong>Number of days</strong>.
+          The planner fills in consecutive dates from the start date.</li>
         <li>Under <strong>Total competitors</strong>, enter how many people you expect to attend.
           Count each person once, even if they enter several events.</li>
-        <li>Set <strong>Maximum competitors per group</strong>. This limit applies to every event.</li>
-        <li>Check the events you want to hold.
+        <li>Set <strong>Maximum competitors per group</strong>. The planner uses this limit
+          to calculate the number of groups for each round.</li>
+        <li>Select at least one event. The list runs down each column.
           Uncheck an event to set it aside. Select it again to restore its round settings.
           If any rounds are on the timetable, you’ll be asked to confirm their removal.
           You’ll need to place them again if you reselect the event.</li>
@@ -28,16 +30,20 @@
 
       <h3>Add breaks and other activities</h3>
       <p>
-        Set <strong>Number of days</strong> here. New projects include one 60-minute lunch per day,
+        New projects include one 60-minute lunch per day,
         a 30-minute Tutorial for new competitors and a 30-minute Winners ceremony.
         Place each lunch on its day in step 3. Reducing the day count removes extra automatic lunches
         and returns other activities from removed days to Unscheduled.
       </p>
       <p>
-        Edit names and durations under <strong>Other activities</strong>. Use <strong>Duplicate</strong>
-        to repeat an activity or <strong>+ Activity</strong> to add a custom break.
+        Under <strong>Other activities</strong>, enter a name and a duration in minutes for each item.
+        Use <strong>Duplicate</strong> to repeat an activity, <strong>+ Activity</strong> to add a break
+        or <strong>&times;</strong> to remove an item. Hover over or focus a <strong>?</strong> for help.
       </p>
-      <p>Choose <strong>Plan rounds</strong> to review the selected events.</p>
+      <p><strong>Plan rounds</strong> becomes available once the competition details and all listed
+        activities are complete and you have selected an event. If you leave out
+        <strong>3&times;3&times;3 Cube</strong>, a warning in step 2 reminds you to enter
+        first-round competitor counts manually. You can continue without adding the event.</p>
     </section>
 
     <section>
@@ -50,40 +56,49 @@
       <p>
         If you include <strong>3&times;3&times;3 Cube</strong>, the planner estimates first-round counts
         from total attendance and average registration shares at nine Slovenian competitions in
-        2025&ndash;26. Each event uses only competitions that offered it. When an estimate is
-        available, uncheck <strong>Auto</strong> beside <strong>Competitors</strong> to keep the
-        current count or enter your own. Check it again to follow changes in attendance.
+        2025&ndash;26. Each event uses only competitions that offered it.
+        Face Turning Octahedron (FTO) uses half the total attendance instead.
+        Always enter the first-round count for Fewest Moves yourself.
+      </p>
+      <p>
+        Type directly into any field to override its value. Hover over <strong>A</strong> to see
+        the calculated value when available.
+        Select <strong>A</strong> to restore the automatic value. The button lights up blue
+        when the field follows the calculation, including when you type the calculated value yourself.
         You can still calculate round times automatically with a manual competitor count.
       </p>
       <p>
-        Face Turning Octahedron (FTO) uses a separate default of half the total attendance.
-        Enter the first-round count for Fewest Moves yourself.
-        If you leave out 3&times;3&times;3 Cube, enter them for every event.
-      </p>
-      <p>
         For each later round, enter how many competitors will advance. If everyone competes
-        twice before the first elimination, check <strong>Dual</strong> beside Round 2.
-        Its count will follow Round 1 whenever you change it. Uncheck Dual to restore the previous
-        count. Dual is available only when Round 2 is not the final.
+        twice before the first elimination, select <strong>Dual</strong> beside Round 2.
+        Its count will follow Round 1 whenever you change it. Enter a different count to stop following Round 1.
+        Enter the same count to link the rounds again. Dual is available only when Round 2 is not the final.
       </p>
 
       <h3>Review round times</h3>
       <p>
-        Adjust <strong>Min/group</strong> for each event. The planner rounds the number of groups
+        For <strong>4&times;4&times;4 Blindfolded</strong>, <strong>5&times;5&times;5 Blindfolded</strong>,
+        <strong>3&times;3&times;3 Multi-Blind</strong> and <strong>3&times;3&times;3 Fewest Moves</strong>,
+        <strong>Minutes per group</strong> starts blank. Enter it once per event to calculate
+        all its round times. You can still override individual rounds.
+      </p>
+      <p>
+        For other events, you can adjust the suggested <strong>Minutes per group</strong>. The planner rounds the number of groups
         up, multiplies by the minutes per group, then rounds the result to the nearest five minutes.
         For example, 31 competitors with a limit of 16 need two groups. At 22 minutes per group,
         the planner rounds 44 minutes to <strong>45 minutes</strong>.
       </p>
       <p>
-        <strong>Auto</strong> is checked for new rounds. Uncheck it to enter a fixed duration in
-        <strong>Round (min)</strong>. The estimate stays visible for comparison. Check Auto again
-        to use the calculated time.
+        Enter a different number of <strong>Groups</strong> to update the automatic round time.
+        You can also edit <strong>Round (min)</strong> independently. Each field has its own
+        <strong>A</strong> button.
       </p>
 
       <p>
-        If you see <strong>to review</strong>, check for missing counts or a round with more
-        competitors than the preceding round. Once the planned time appears, it includes all
-        rounds and other activities. Select <strong>Arrange schedule</strong> to place them.
+        <strong>Arrange schedule</strong> stays disabled until every round has a valid competitor
+        count, group count and duration. A manual duration still requires both counts.
+        If you see <strong>to review</strong>, check the highlighted fields. First-round counts
+        cannot exceed total attendance, and later rounds cannot exceed the preceding round.
+        The planned time includes all rounds and other activities.
       </p>
     </section>
 
@@ -93,7 +108,9 @@
         Set each day's name and start time. All days share the same time scale and use a single stage.</p>
       <ol>
         <li>
-          Drag activities from <strong>Unscheduled</strong> into a day. Drop between two rounds to insert an activity and shift later activities forward.
+          In <strong>Unscheduled</strong>, find the bold event name and drag an individual round
+          into a day. Breaks and ceremonies appear under <strong>Other activities</strong>.
+          Drop between two rounds to insert an activity and shift later activities forward.
         </li>
         <li>
           Drag a tile to move it to another slot or day. The app keeps each event's scheduled
@@ -112,10 +129,11 @@
     <section>
       <h2>Try a one-day example</h2>
       <p>
-        In <strong>Basic info</strong>, enter 32 competitors and a group limit of 16.
+        In <strong>Basic info</strong>, enter a competition name and start date, set one day,
+        and enter 32 competitors and a group limit of 16.
         Select 3&times;3&times;3 Cube, remove the tutorial and ceremony and keep Lunch at 60 minutes.
         In <strong>Plan rounds</strong>, add a second round and enter 12 competitors for the final.
-        Leave Auto checked and keep the default 20 minutes per group.
+        Leave the A buttons highlighted and keep the default 20 minutes per group.
         In <strong>Arrange schedule</strong>, start Day 1 at 09:00 and
         place the three activities in this order.
       </p>

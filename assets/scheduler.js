@@ -34,9 +34,9 @@ function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    status.textContent = 'Saved in this browser · ' + timestamp;
+    status.textContent = 'Saved in this browser \u00b7 ' + timestamp;
   } catch {
-    status.textContent = 'Browser saving unavailable — use Save project.';
+    status.textContent = 'Browser saving unavailable \u2014 use Save project.';
   }
 }
 
@@ -173,9 +173,9 @@ function renderEvent([id, name]) {
         <button class="event-toggle" data-toggle-event="${id}" aria-expanded="${!collapsed}"
           aria-controls="grid-${id}">${name}</button>
         <span class="event-total" id="total-${id}" ${collapsed ? '' : 'hidden'}></span>
-        <label class="group-time" id="minutes-${id}" ${collapsed ? 'hidden' : ''}>Min/group
+        <label class="group-time" id="minutes-${id}" ${collapsed ? 'hidden' : ''}>Minutes per group:
           <input type="number" min="1" max="1440" data-minutes="${id}"
-            value="${state.plan.minutes[id] ?? groupMinutes[id]}">
+            placeholder="Enter">
         </label>
         <div class="round-count" id="controls-${id}" ${collapsed ? 'hidden' : ''}>
           <small>Rounds:</small>
@@ -186,27 +186,30 @@ function renderEvent([id, name]) {
       </div>
       <div class="round-grid" id="grid-${id}" ${collapsed ? 'hidden' : ''}>
         <div class="round-line round-heading">
-          <span>Round</span><span>Competitors</span><span></span>
-          <span>Estimate</span><span>Round (min)</span><span>Auto</span>
+          <span>Round</span><span>Competitors</span>
+          <span>Groups</span><span>Round (min)</span>
         </div>
         ${durations.map((_, index) => {
           const key = roundId(id, index + 1);
           const label = roundLabel(index, count);
-          const dual = index === 1 && count > 2 ? `
-            <label><input type="checkbox" data-dual="${id}"
-              ${state.plan.dual.includes(id) ? 'checked' : ''}>Dual</label>` : '';
-          return `<div class="round-line">
+          const reset = (field, description, text = 'A') =>
+            `<button type="button" data-reset="${field}" aria-label="${description} for ${name} ${label}">${text}</button>`;
+          return `<div class="round-line" data-event-id="${id}" data-index="${index}">
             <strong>${label}</strong>
-            <input type="number" min="1" data-count="${key}" aria-label="${name} ${label} competitors">
-            <span>${index === 0 ? `
-              <label id="count-option-${id}">
-                <input type="checkbox" id="count-auto-${id}" data-count-auto="${id}"
-                  aria-label="Auto competitor count for ${name}">Auto
-              </label>` : dual}</span>
-            <span class="hint" id="estimate-${key}"></span>
-            <input type="number" min="1" max="1440" step="5" aria-label="${name} ${label} minutes"
-              data-duration="${id}" data-index="${index}" id="time-${key}">
-            <input type="checkbox" data-auto="${key}" aria-label="Auto duration for ${name} ${label}">
+            <div class="round-field">
+              <input type="number" min="1" data-field="count" id="count-${key}" aria-label="${name} ${label} competitors">
+              ${index === 0 ? reset('count', 'Use automatic competitor count') :
+                index === 1 && count > 2 ? reset('count', 'Dual: match Round 1', 'Dual') : ''}
+            </div>
+            <div class="round-field">
+              <input type="number" min="1" id="groups-${key}" data-field="groups" aria-label="${name} ${label} groups">
+              ${reset('groups', 'Use automatic groups')}
+            </div>
+            <div class="round-field">
+              <input type="number" min="1" max="1440" step="5" aria-label="${name} ${label} minutes"
+                data-field="duration" id="time-${key}">
+              ${reset('duration', 'Use automatic duration')}
+            </div>
           </div>`;
         }).join('')}
       </div>
@@ -222,7 +225,7 @@ function renderExtra({ id, name, duration }) {
         step="5" value="${duration}" data-extra-duration="${id}">
       <button class="small" data-duplicate-extra="${id}" aria-label="Duplicate ${label}" title="Duplicate activity"
         ${state.extras.length >= MAX_EXTRAS ? 'disabled' : ''}>Duplicate</button>
-      <button class="small" data-delete-extra="${id}" aria-label="Delete ${label}">×</button>
+      <button class="small" data-delete-extra="${id}" aria-label="Delete ${label}">&times;</button>
     </div>`;
 }
 
@@ -233,7 +236,7 @@ function renderUnscheduledRow(heading, items, isEvent = false) {
     const chipText = isEvent ? escapeHtml(activity.roundName) : name;
     return `
       <div class="chip" draggable="true" data-drag="${activity.id}" style="--color:${activity.color}" title="${name}">
-        <b>${chipText}</b>
+        <div class="chip-name">${chipText}</div>
         <span>${activity.duration}m</span>
       </div>`;
   }).join('');
@@ -286,7 +289,7 @@ function roundWarnings() {
 function renderCard(activity, dayId, index, start, end, rangeStart) {
   const height = activity.duration * zoom;
   const timeRange = time(start) + ' - ' + time(end);
-  const description = escapeHtml(activity.name + ' · ' + timeRange + ' · ' + activity.duration + ' min');
+  const description = escapeHtml(activity.name + ' \u00b7 ' + timeRange + ' \u00b7 ' + activity.duration + ' min');
   const classes = ['card', activity.event ? 'event-card' : 'activity-card'];
   if (height < 30) classes.push('short');
   if (height < 18) classes.push('tiny');
@@ -322,7 +325,7 @@ function renderDay(day, byActivityId, rangeStart, height, warnings) {
   const date = escapeHtml(day.date);
   const name = escapeHtml(day.name);
   const empty = `
-    <div class="empty" style="top:${(dayStart - rangeStart) * zoom}px">Drop activities here · starts ${day.start}</div>`;
+    <div class="empty" style="top:${(dayStart - rangeStart) * zoom}px">Drop activities here &middot; starts ${day.start}</div>`;
 
   return `
     <article class="day">
@@ -331,7 +334,7 @@ function renderDay(day, byActivityId, rangeStart, height, warnings) {
           <span class="hint">${day.items.length} activities</span>
         </div>
         <input class="day-name" aria-label="Day name" maxlength="200" value="${name}" data-day-name="${day.id}">
-        <h3 class="print-only">${name}${date ? ' · ' + date : ''}</h3>
+        <h3 class="print-only">${name}${date ? ' \u00b7 ' + date : ''}</h3>
         <div class="day-fields">
           <div class="day-date">
             <span>Date</span>
@@ -347,7 +350,7 @@ function renderDay(day, byActivityId, rangeStart, height, warnings) {
       <div class="day-body" data-drop-day="${day.id}" data-grid-start="${rangeStart}" style="height:${height}px">
         ${cards || empty}
       </div>
-      <div class="day-foot">${time(dayStart)} → ${time(clock)} · ${durationTime(clock - dayStart)} total</div>
+      <div class="day-foot">${time(dayStart)} &rarr; ${time(clock)} \u00b7 ${durationTime(clock - dayStart)} total</div>
     </article>`;
 }
 
@@ -374,43 +377,51 @@ function renderTimeline(all, warnings) {
 }
 
 // Keep the input elements in place while editing so Tab and clicks still work.
-function refreshPlan() {
-  const plan = state.plan;
+function refreshPlan(project = state, editing = null) {
+  const plan = project.plan;
   byId('total').value = plan.total ?? '';
-  byId('capacity').value = plan.capacity;
+  byId('capacity').value = plan.capacity ?? '';
+  updateSetupNavigation();
   let incomplete = 0;
-  for (const [event, durations] of Object.entries(state.events)) {
+  for (const [event, durations] of Object.entries(project.events)) {
     const before = incomplete;
+    const minutes = byId('minutes-' + event).querySelector('input');
+    const perGroup = plan.minutes[event] ?? groupMinutes[event];
+    if (minutes !== editing) minutes.value = perGroup ?? '';
+    minutes.setAttribute('aria-invalid', String(!perGroup));
     durations.forEach((value, index) => {
       const key = roundId(event, index + 1);
-      const { automatic, count, groups, duration } = estimate(state, event, index);
-      const input = document.querySelector(`[data-count="${key}"]`);
-      input.value = count ?? '';
+      const { targets, count, groups, duration } = estimate(project, event, index);
+      const input = byId('count-' + key);
+      if (input !== editing) input.value = count ?? '';
       input.placeholder = 'Enter';
-      input.disabled = index === 1 && plan.dual.includes(event);
-      if (index === 0) {
-        byId('count-option-' + event).hidden = automatic === null;
-        const auto = byId('count-auto-' + event);
-        auto.checked = automatic !== null && !plan.counts[key];
-        input.disabled = auto.checked;
-      }
-      const previous = index ? estimate(state, event, index - 1).count : plan.total;
+      const previous = index ? estimate(project, event, index - 1).count : plan.total;
       const tooMany = previous && count > previous;
       const manual = plan.manual.includes(key);
       const ready = validDuration(duration);
-      const output = byId('estimate-' + key);
-      output.textContent = tooMany ? 'Check competitor count' :
-        !count ? 'Enter count' : !ready ? 'Exceeds 24 hours' :
-        groups + (groups === 1 ? ' group' : ' groups') + ' · ' + duration + ' min';
+      const groupInput = byId('groups-' + key);
+      if (groupInput !== editing) groupInput.value = groups ?? '';
+      input.title = tooMany ? 'Check competitor count' : '';
       const time = byId('time-' + key);
-      time.value = manual || ready ? value : '';
-      time.min = value % 5 || 5;
-      time.disabled = !manual;
-      document.querySelector(`[data-auto="${key}"]`).checked = !manual;
+      if (time !== editing) time.value = manual || ready ? value : '';
+      if (time !== editing) time.min = value % 5 || 5;
+      for (const button of time.closest('.round-line').querySelectorAll('[data-reset]')) {
+        const field = button.dataset.reset;
+        const target = targets[field];
+        button.hidden = field === 'count' && index === 0 && target === null;
+        button.disabled = target === null || (field === 'duration' && !ready);
+        button.dataset.target = target ?? '';
+        button.title = button.getAttribute('aria-label') + (target === null ? '' : ' (' + target + ')');
+        const active = field === 'duration' ? !manual : field === 'groups' ? !plan.groups[key] :
+          index === 0 ? !plan.counts[key] : plan.dual.includes(event);
+        button.setAttribute('aria-pressed', String(!button.disabled && active));
+      }
       const missing = !ready && !manual;
-      input.setAttribute('aria-invalid', String(Boolean(tooMany || (!count && !manual))));
+      input.setAttribute('aria-invalid', String(Boolean(tooMany || !count)));
+      groupInput.setAttribute('aria-invalid', String(!groups));
+      time.title = missing && duration !== null ? 'Exceeds 24 hours' : '';
       time.setAttribute('aria-invalid', String(missing));
-      if (missing || tooMany) incomplete++;
+      if (!perGroup || !count || !groups || missing || tooMany) incomplete++;
     });
     const summary = byId('total-' + event);
     const review = incomplete - before;
@@ -420,9 +431,34 @@ function refreshPlan() {
       ' / ' + (review ? review + ' to review' : length);
   }
   byId('plan-time').textContent = incomplete ? incomplete + ' to review' :
-    plannedTime(activities(state));
-  return incomplete;
+    plannedTime(activities(project));
+  const blocked = incomplete > 0 || !Object.keys(project.events).length;
+  updateRoundNavigation(blocked);
+  return blocked;
 }
+
+function updateRoundNavigation(blocked) {
+  byId('continue').disabled = blocked;
+  if (!byId('rounds').hidden) byId('schedule-step').disabled = blocked;
+  byId('rounds-hint').hidden = !blocked;
+}
+
+function updateSetupNavigation() {
+  const details = [...document.querySelectorAll('.basic-fields input')];
+  const complete = details.every(input => input.value.trim() && input.validity.valid &&
+    (input.type !== 'number' || Number.isSafeInteger(input.valueAsNumber))) &&
+    validDate(byId('start-date').value) &&
+    document.querySelector('#event-picker input:checked') !== null &&
+    [...document.querySelectorAll('#extras input')].every(input =>
+      input.type === 'number' ? validDuration(input.valueAsNumber) : input.value.trim());
+  const blocked = !byId('setup').hidden && !complete;
+  for (const id of ['plan-next', 'rounds-step', 'schedule-step']) {
+    byId(id).disabled = blocked;
+  }
+  byId('setup-hint').hidden = !blocked;
+}
+
+byId('setup').addEventListener('input', updateSetupNavigation);
 
 const stageButtons = { setup: 'setup-step', rounds: 'rounds-step', arrange: 'schedule-step' };
 
@@ -459,10 +495,11 @@ function render() {
   byId('add-extra').disabled = state.extras.length >= MAX_EXTRAS;
   renderEventPicker();
   const selected = EVENTS.filter(([id]) => state.events[id]?.length);
+  byId('manual-count-warning').hidden = !selected.length || Boolean(state.events['333']?.length);
   byId('no-events').hidden = selected.length > 0;
   byId('events').innerHTML = selected.map(renderEvent).join('');
-  refreshPlan();
   byId('extras').innerHTML = state.extras.map(renderExtra).join('');
+  refreshPlan();
   const all = activities(state);
   const pending = unscheduled(all);
   renderUnscheduled(pending);
@@ -475,7 +512,7 @@ function render() {
     <span><strong>${all.length - pending.length}/${all.length}</strong> activities placed</span>
     <span><strong>${plannedTime(all)}</strong></span>`;
   byId('warnings').innerHTML = warnings.length
-    ? '<div class="warnings">' + warnings.map(warning => '<div>⚠ ' + escapeHtml(warning) + '</div>').join('') + '</div>'
+    ? '<div class="warnings">' + warnings.map(warning => '<div>&#9888; ' + escapeHtml(warning) + '</div>').join('') + '</div>'
     : '';
   document.title = (state.name || 'Competition') + ' - Schedule';
 }
@@ -489,47 +526,50 @@ function changeEvent(input, event) {
   change(() => setEventSelected(state, event, input.checked));
 }
 
+function updateRound(input, value) {
+  const { eventId, index } = input.closest('.round-line').dataset;
+  change(() => setRoundValue(state, eventId, Number(index), input.dataset.field, value), refreshPlan);
+}
+
+// Preview dependent fields while typing. Commit once on change for undo and autosave.
+byId('rounds').addEventListener('input', ({ target }) => {
+  const { field, minutes } = target.dataset;
+  if (!field && !minutes) return;
+  const n = target.valueAsNumber;
+  if (!Number.isSafeInteger(n) || n < 1 || ((minutes || field === 'duration') && !validDuration(n))) {
+    updateRoundNavigation(true);
+    if (field && target.nextElementSibling) target.nextElementSibling.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  const preview = structuredClone(state);
+  if (minutes) preview.plan.minutes[minutes] = n;
+  else {
+    const { eventId, index } = target.closest('.round-line').dataset;
+    setRoundValue(preview, eventId, Number(index), field, n);
+  }
+  recalculate(preview);
+  refreshPlan(preview, target);
+});
+
 document.addEventListener('change', event => {
   const input = event.target;
   const { dataset, value } = input;
 
-  if (dataset.countAuto) {
-    const key = roundId(dataset.countAuto, 1);
-    change(() => {
-      if (input.checked) delete state.plan.counts[key];
-      else state.plan.counts[key] = estimate(state, dataset.countAuto, 0).count;
-    }, refreshPlan);
-    return;
-  }
-
-  if (dataset.auto || dataset.dual) {
-    change(() => {
-      const { plan } = state;
-      if (dataset.auto) {
-        plan.manual = plan.manual.filter(key => key !== dataset.auto);
-        if (!input.checked) plan.manual.push(dataset.auto);
-      } else {
-        plan.dual = plan.dual.filter(id => id !== dataset.dual);
-        if (input.checked) plan.dual.push(dataset.dual);
-      }
-    }, refreshPlan);
-    return;
-  }
-
-  if (dataset.count || dataset.minutes || ['total', 'capacity'].includes(input.id)) {
+  if (dataset.field || dataset.minutes || ['total', 'capacity'].includes(input.id)) {
     const n = Number(value);
-    const optional = dataset.count || input.id === 'total';
-    if (!(optional && value === '') && (!Number.isSafeInteger(n) || n < 1 || (dataset.minutes && n > 1440))) {
+    const optional = dataset.field || dataset.minutes || ['total', 'capacity'].includes(input.id);
+    const minutes = dataset.minutes || dataset.field === 'duration';
+    if (!(optional && value === '') && (!Number.isSafeInteger(n) || n < 1 || (minutes && n > 1440))) {
       notify('Enter a positive whole number within range.');
-      render();
+      refreshPlan();
       return;
     }
-    change(() => {
-      if (dataset.count) {
-        if (n) state.plan.counts[dataset.count] = n;
-        else delete state.plan.counts[dataset.count];
-      } else if (dataset.minutes) state.plan.minutes[dataset.minutes] = n;
-      else state.plan[input.id] = n || null;
+    if (dataset.field) updateRound(input, n || null);
+    else change(() => {
+      if (dataset.minutes) {
+        if (n) state.plan.minutes[dataset.minutes] = n;
+        else delete state.plan.minutes[dataset.minutes];
+      } else state.plan[input.id] = n || null;
     }, refreshPlan);
     return;
   }
@@ -553,7 +593,7 @@ document.addEventListener('change', event => {
 
   if (dataset.event) {
     changeEvent(input, dataset.event);
-  } else if (dataset.duration || dataset.extraDuration) {
+  } else if (dataset.extraDuration) {
     const duration = Number(value);
     if (!validDuration(duration)) {
       notify('Enter a whole number from 1 to 1440 minutes.');
@@ -562,14 +602,8 @@ document.addEventListener('change', event => {
     }
 
     change(() => {
-      if (dataset.duration) {
-        const key = roundId(dataset.duration, Number(dataset.index) + 1);
-        if (!state.plan.manual.includes(key)) state.plan.manual.push(key);
-        state.events[dataset.duration][Number(dataset.index)] = duration;
-      } else {
-        state.extras.find(extra => extra.id === dataset.extraDuration).duration = duration;
-      }
-    }, dataset.duration ? refreshPlan : render);
+      state.extras.find(extra => extra.id === dataset.extraDuration).duration = duration;
+    });
   } else if (dataset.extraName) {
     change(() => {
       const extra = state.extras.find(item => item.id === dataset.extraName);
@@ -660,7 +694,9 @@ document.addEventListener('click', event => {
   if (!button) return;
   const data = button.dataset;
 
-  if (data.toggleEvent) {
+  if (data.reset) {
+    updateRound(button.previousElementSibling, null);
+  } else if (data.toggleEvent) {
     const id = data.toggleEvent;
     const collapsed = !collapsedEvents.has(id);
     if (collapsed) collapsedEvents.add(id);
@@ -682,7 +718,7 @@ document.addEventListener('click', event => {
   }
 });
 
-byId('add-extra').onclick = () => addExtra('New activity', 30);
+byId('add-extra').onclick = () => addExtra('', 30);
 byId('clear').onclick = () => {
   if (!confirm('Clear the entire project and restore the defaults? This removes the plan, schedule and undo history from this browser. Downloaded files are unaffected. This cannot be undone.')) return;
 
@@ -822,7 +858,7 @@ function renderTimetable() {
       return `
         <tr><td>${time(start)}</td><td>${time(clock)}</td><td>${escapeHtml(activity.name)}</td><td>${activity.duration}</td></tr>`;
     }).join('');
-    const date = day.date ? ' · ' + escapeHtml(day.date) : '';
+    const date = day.date ? ' \u00b7 ' + escapeHtml(day.date) : '';
     return `
       <section>
         <h2>${escapeHtml(day.name)}${date}</h2>

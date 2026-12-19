@@ -1,7 +1,7 @@
 'use strict';
 
 // Mean share of registered competitors across Slovenian competitions with
-// 3x3 in 2025–26. Each competition offering the event has equal weight.
+// 3x3 in 2025-26. Each competition offering the event has equal weight.
 const participation = {
   '333': 0.9769755637423381,
   '222': 0.8959943661068837,
@@ -24,19 +24,19 @@ const participation = {
 
 const groupMinutes = {
   '333': 20, '222': 15, '444': 22, '555': 25, '666': 25, '777': 25,
-  '333bf': 20, '333fm': 70, '333oh': 20, clock: 20, minx: 25,
-  pyram: 17, skewb: 17, sq1: 20, '444bf': 60, '555bf': 60,
-  '333mbf': 75, fto: 22,
+  '333bf': 20, '333oh': 20, clock: 20, minx: 25,
+  pyram: 17, skewb: 17, sq1: 20, fto: 22,
 };
 
 function ensurePlan(project) {
   if (project.plan) {
     project.plan.dual ??= [];
+    project.plan.groups ??= {};
     return;
   }
   // Preserve all durations in files saved before planning was available.
   const manual = activities(project).filter(item => item.event).map(item => item.id);
-  project.plan = { total: null, capacity: 16, counts: {}, minutes: {}, dual: [], manual };
+  project.plan = { total: null, capacity: null, counts: {}, groups: {}, minutes: {}, dual: [], manual };
 }
 
 function setEventSelected(project, event, selected) {
@@ -56,12 +56,41 @@ function estimate(project, event, index) {
   const automatic = index === 0 && project.events['333']?.length && total && participation[event]
     ? Math.max(1, Math.round(total * participation[event]))
     : null;
-  const dual = index === 1 && project.events[event].length > 2 && project.plan.dual.includes(event);
-  const count = dual ? estimate(project, event, 0).count : counts[id] ?? automatic;
-  const groups = count ? Math.ceil(count / capacity) : null;
-  const perGroup = minutes[event] ?? groupMinutes[event];
-  const duration = groups ? Math.max(5, Math.round(groups * perGroup / 5) * 5) : null;
-  return { automatic, count, groups, duration, perGroup };
+  const canDual = index === 1 && project.events[event].length > 2;
+  const dualCount = canDual ? estimate(project, event, 0).count : null;
+  const count = canDual && project.plan.dual.includes(event) ? dualCount : counts[id] ?? automatic;
+  const automaticGroups = count && capacity ? Math.ceil(count / capacity) : null;
+  const groups = project.plan.groups[id] ?? automaticGroups;
+  const perGroup = minutes[event] ?? groupMinutes[event] ?? null;
+  const duration = groups && perGroup ? Math.max(5, Math.round(groups * perGroup / 5) * 5) : null;
+  return { automatic, count, groups, duration, perGroup, targets: {
+    count: automatic ?? dualCount, groups: automaticGroups, duration,
+  } };
+}
+
+// A null value requests a reset. Typing the calculated value has the same effect.
+function setRoundValue(project, event, index, field, value) {
+  const { plan } = project;
+  const key = roundId(event, index + 1);
+  const target = estimate(project, event, index).targets[field];
+  const reset = value === null || value === target;
+  if (field === 'duration') {
+    plan.manual = plan.manual.filter(id => id !== key);
+    if (!reset) {
+      plan.manual.push(key);
+      project.events[event][index] = value;
+    }
+  } else if (field === 'groups') {
+    if (reset) delete plan.groups[key];
+    else plan.groups[key] = value;
+  } else {
+    if (index === 1 && project.events[event].length > 2) {
+      plan.dual = plan.dual.filter(id => id !== event);
+      if (reset && target !== null) plan.dual.push(event);
+    }
+    if (reset) delete plan.counts[key];
+    else plan.counts[key] = value;
+  }
 }
 
 function recalculate(project) {
@@ -77,11 +106,15 @@ function recalculate(project) {
       retained.add(id);
       if (!project.events[event] || manual.includes(id)) return;
       const { duration, perGroup } = estimate(project, event, index);
+      // Keep the numeric project slot while minutes per group is blank.
+      if (perGroup === null) return;
       durations[index] = validDuration(duration) ? duration : Math.max(5, Math.round(perGroup / 5) * 5);
     });
   }
   project.plan.manual = manual.filter(id => retained.has(id));
-  for (const id of Object.keys(counts)) {
-    if (!retained.has(id)) delete counts[id];
+  for (const overrides of [counts, project.plan.groups]) {
+    for (const id of Object.keys(overrides)) {
+      if (!retained.has(id)) delete overrides[id];
+    }
   }
 }

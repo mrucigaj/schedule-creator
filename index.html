@@ -62,21 +62,28 @@
           <label class="field">Total competitors
             <input type="number" min="1" id="total" placeholder="Enter attendance">
           </label>
-          <label class="field">Maximum competitors per group
-            <input type="number" min="1" id="capacity">
-          </label>
+          <div class="field">
+            <span><label for="capacity">Maximum competitors per group</label>
+              <button type="button" class="help" aria-label="To calculate groups automatically, the planner divides the competitor count by this limit and rounds up. For example, 31 competitors with a limit of 16 need 2 groups.">?</button></span>
+            <input type="number" min="1" id="capacity" placeholder="Enter maximum group size">
+          </div>
         </div>
         <h3>Events</h3>
         <div id="event-picker"></div>
 
         <div class="extras">
           <div class="section-title">
-            <h3>Other activities</h3>
+            <h3>Other activities <button type="button" class="help" aria-label="Use + Activity to add breaks, ceremonies or other items to the schedule.">?</button></h3>
             <button class="small" id="add-extra">+ Activity</button>
+          </div>
+          <div class="extra extra-heading">
+            <span>Activity</span>
+            <span>Duration (minutes)</span>
           </div>
           <div id="extras"></div>
         </div>
         <div class="step-actions">
+          <span class="hint" id="setup-hint">Complete the competition details, select at least one event and fill in each listed activity.</span>
           <button id="plan-next" class="primary">Plan rounds &rarr;</button>
         </div>
       </section>
@@ -85,10 +92,16 @@
     <div id="rounds" class="planning" hidden>
       <section class="panel">
         <div class="section-title"><h2>Round estimates</h2><strong id="plan-time"></strong></div>
+        <div id="manual-count-warning" class="warnings" role="alert" hidden>
+          <strong>3&times;3&times;3 Cube is not selected.</strong>
+          The planner won&rsquo;t fill in first-round competitor counts automatically.
+          Enter them for each event below, or return to <strong>Basic info</strong> to add 3&times;3&times;3 Cube.
+        </div>
         <div id="events"></div>
         <p id="no-events">No events selected.</p>
         <div class="step-actions">
           <button id="back-basic">&larr; Basic info</button>
+          <span class="hint" id="rounds-hint" hidden>Complete all round fields and check competitor counts.</span>
           <button id="continue" class="primary">Arrange schedule &rarr;</button>
         </div>
       </section>
