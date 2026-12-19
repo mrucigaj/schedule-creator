@@ -60,12 +60,12 @@
             <input id="day-count" type="number" min="1" required>
           </label>
           <label class="field">Total competitors
-            <input type="number" min="1" id="total" placeholder="Enter attendance">
+            <input type="number" min="1" id="total" placeholder="Optional">
           </label>
           <div class="field">
             <span><label for="capacity">Maximum competitors per group</label>
               <button type="button" class="help" aria-label="To calculate groups automatically, the planner divides the competitor count by this limit and rounds up. For example, 31 competitors with a limit of 16 need 2 groups.">?</button></span>
-            <input type="number" min="1" id="capacity" placeholder="Enter maximum group size">
+            <input type="number" min="1" id="capacity" placeholder="Optional">
           </div>
         </div>
         <h3>Events</h3>
@@ -83,7 +83,7 @@
           <div id="extras"></div>
         </div>
         <div class="step-actions">
-          <span class="hint" id="setup-hint">Complete the competition details, select at least one event and fill in each listed activity.</span>
+          <span class="hint" id="setup-hint">Enter a name, start date and number of days, select at least one event and fill in each listed activity.</span>
           <button id="plan-next" class="primary">Plan rounds &rarr;</button>
         </div>
       </section>
@@ -93,15 +93,15 @@
       <section class="panel">
         <div class="section-title"><h2>Round estimates</h2><strong id="plan-time"></strong></div>
         <div id="manual-count-warning" class="warnings" role="alert" hidden>
-          <strong>3&times;3&times;3 Cube is not selected.</strong>
-          The planner won&rsquo;t fill in first-round competitor counts automatically.
-          Enter them for each event below, or return to <strong>Basic info</strong> to add 3&times;3&times;3 Cube.
+          <div id="count-warning"></div>
+          <div id="group-warning" hidden>Without a maximum group size, the planner can&rsquo;t calculate group counts from competitor counts.</div>
+          <div>Enter round durations directly or return to <strong>Basic info</strong> to enable automatic estimates.</div>
         </div>
         <div id="events"></div>
         <p id="no-events">No events selected.</p>
         <div class="step-actions">
           <button id="back-basic">&larr; Basic info</button>
-          <span class="hint" id="rounds-hint" hidden>Complete all round fields and check competitor counts.</span>
+          <span class="hint" id="rounds-hint" hidden>Set a valid duration for every round.</span>
           <button id="continue" class="primary">Arrange schedule &rarr;</button>
         </div>
       </section>

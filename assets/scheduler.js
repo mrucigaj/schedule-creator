@@ -394,6 +394,16 @@ function refreshPlan(project = state, editing = null) {
   const plan = project.plan;
   byId('total').value = plan.total ?? '';
   byId('capacity').value = plan.capacity ?? '';
+  const missing = [];
+  if (!plan.total) missing.push('Total competitors');
+  if (!project.events['333']?.length) missing.push('3×3×3 Cube');
+  const warning = byId('count-warning');
+  warning.hidden = !missing.length;
+  warning.textContent = missing.length
+    ? 'Automatic first-round competitor counts require ' + missing.join(' and ') + '.'
+    : '';
+  byId('group-warning').hidden = Boolean(plan.capacity);
+  byId('manual-count-warning').hidden = !missing.length && Boolean(plan.capacity);
   updateSetupNavigation();
   let incomplete = 0;
   for (const [event, durations] of Object.entries(project.events)) {
@@ -401,7 +411,7 @@ function refreshPlan(project = state, editing = null) {
     const minutes = byId('minutes-' + event)?.querySelector('input');
     const perGroup = plan.minutes[event] ?? groupMinutes[event];
     if (minutes && minutes !== editing) minutes.value = perGroup ?? '';
-    minutes?.setAttribute('aria-invalid', String(!perGroup));
+    let needsMinutes = false;
     durations.forEach((value, index) => {
       const key = roundId(event, index + 1);
       const { targets, count, groups, duration } = estimate(project, event, index);
@@ -429,13 +439,15 @@ function refreshPlan(project = state, editing = null) {
           index === 0 ? !plan.counts[key] : plan.dual.includes(event);
         button.setAttribute('aria-pressed', String(!button.disabled && active));
       }
-      const missing = !ready && !manual;
-      input.setAttribute('aria-invalid', String(Boolean(tooMany || !count)));
-      groupInput?.setAttribute('aria-invalid', String(!groups));
+      const missing = manual ? !validDuration(value) : !ready;
+      if (missing && !perGroup) needsMinutes = true;
+      input.setAttribute('aria-invalid', String(Boolean(tooMany || (missing && !groups && !count))));
+      groupInput?.setAttribute('aria-invalid', String(missing && !groups));
       time.title = missing && duration !== null ? 'Exceeds 24 hours' : '';
       time.setAttribute('aria-invalid', String(missing));
-      if ((!usesAttempts(event) && (!perGroup || !groups)) || !count || missing || tooMany) incomplete++;
+      if (missing) incomplete++;
     });
+    minutes?.setAttribute('aria-invalid', String(needsMinutes));
     const summary = byId('total-' + event);
     const review = incomplete - before;
     summary.classList.toggle('needs-review', review > 0);
@@ -459,8 +471,11 @@ function updateRoundNavigation(blocked) {
 
 function updateSetupNavigation() {
   const details = [...document.querySelectorAll('.basic-fields input')];
-  const complete = details.every(input => input.value.trim() && input.validity.valid &&
-    (input.type !== 'number' || Number.isSafeInteger(input.valueAsNumber))) &&
+  const complete = details.every(input => {
+    if (!input.validity.valid) return false;
+    if (!input.value.trim()) return input.id === 'total' || input.id === 'capacity';
+    return input.type !== 'number' || Number.isSafeInteger(input.valueAsNumber);
+  }) &&
     validDate(byId('start-date').value) &&
     document.querySelector('#event-picker input:checked') !== null &&
     [...document.querySelectorAll('#extras input')].every(input =>
@@ -479,7 +494,7 @@ const stageButtons = { setup: 'setup-step', rounds: 'rounds-step', arrange: 'sch
 function showStage(stage) {
   if (stage === 'arrange' && refreshPlan()) {
     stage = 'rounds';
-    notify('Check competitor counts or supply missing round times.');
+    notify('Set a valid duration for every round.');
   }
   for (const [id, buttonId] of Object.entries(stageButtons)) {
     const active = id === stage;
@@ -509,7 +524,6 @@ function render() {
   byId('add-extra').disabled = state.extras.length >= MAX_EXTRAS;
   renderEventPicker();
   const selected = EVENTS.filter(([id]) => state.events[id]?.length);
-  byId('manual-count-warning').hidden = !selected.length || Boolean(state.events['333']?.length);
   byId('no-events').hidden = selected.length > 0;
   byId('events').innerHTML = selected.map(renderEvent).join('');
   byId('extras').innerHTML = state.extras.map(renderExtra).join('');
